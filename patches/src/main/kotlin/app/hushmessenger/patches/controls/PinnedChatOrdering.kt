@@ -160,34 +160,21 @@ internal val pinOrderCore = patch(description = "Install shared pinned chat orde
     }
 }
 
-@Suppress("unused")
-val sortPinnedInboxPatch = patch(
-    name = "Sort pinned chats in main inbox",
-    description = "Sorts pinned chats in the main inbox by latest activity without changing their saved pin order. Select in Expert mode. Starts off in HushMessenger settings.",
+internal fun pinOrderControl(key: String, title: String, description: String) = patch(
+    name = title,
+    description = "$description Select in Expert mode. Starts off. Turn it on in HushMessenger settings > Controls.",
     default = false,
 ) {
     category("Chat menu")
     compatibleWith(pinOrderTarget)
     dependsOn(settingsExtension, pinOrderCore)
     execute {
-        inboxOrderRequested = true
-        document("AndroidManifest.xml").use { it.addFeature("sort_pinned_inbox") }
-        recordControl("sort_pinned_inbox")
-    }
-}
-
-@Suppress("unused")
-val pinnedRecentSharePatch = patch(
-    name = "Pinned and recent chats when sharing",
-    description = "Puts eligible loaded pinned chats first, then recent conversations. Its settings include optional sorting inside the pinned group. Select in Expert mode. Starts off in HushMessenger settings.",
-    default = false,
-) {
-    category("Chat menu")
-    compatibleWith(pinOrderTarget)
-    dependsOn(settingsExtension, pinOrderCore)
-    execute {
-        completionRequested = true
-        document("AndroidManifest.xml").use { it.addFeature("pinned_recent_share") }
-        recordControl("pinned_recent_share")
+        when (key) {
+            "pinned_recent_share" -> completionRequested = true
+            "sort_pinned_inbox" -> inboxOrderRequested = true
+            else -> fail("unknown pinned chat control")
+        }
+        document("AndroidManifest.xml").use { it.addFeature(key) }
+        recordControl(key)
     }
 }
