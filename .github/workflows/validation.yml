@@ -1,0 +1,91 @@
+name: Share-only pinned chat validation
+on:
+  push:
+    branches:
+      - validation/share-only-422
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: share-only-validation
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          cache-provider: basic
+      - name: Build unsigned MPP and regenerate catalog
+        run: ./gradlew --max-workers=2 --stacktrace :patches:generatePatchCatalog
+      - name: Check catalog and run unit tests
+        run: |
+          ./gradlew --continue --max-workers=2 --stacktrace \
+            :patches:test :patches:checkPatchCatalog :extensions:messenger:testDebugUnitTest
+      - name: Release lint
+        if: always()
+        run: ./gradlew --max-workers=2 --stacktrace :extensions:messenger:lintRelease
+      - name: Record bundle checksum
+        if: always()
+        run: |
+          git rev-parse HEAD > validated-commit.txt
+          sha256sum patches/build/libs/*.mpp > mpp-sha256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: validation-results
+          path: |
+            validated-commit.txt
+            mpp-sha256.txt
+            patches-list.json
+            patches/build/libs/*.mpp
+            patches/build/test-results/
+            extensions/messenger/build/test-results/
+            extensions/messenger/build/reports/lint-results-release.*
+          if-no-files-found: error
+
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          cache-provider: basic
+      - name: Render README settings captures
+        run: |
+          HUSH_SCREENSHOTS="$RUNNER_TEMP/hush-captures" ./gradlew --max-workers=2 --stacktrace \
+            :extensions:messenger:testDebugUnitTest \
+            --tests 'app.hushmessenger.extension.SettingsScreenshotTest.captureProductionPagesAndDialogsInBothThemes'
+          python scripts/readme_captures.py --export "$RUNNER_TEMP/hush-captures"
+          python scripts/readme_captures.py --check
+      - name: Script tests
+        run: python -m unittest discover -s scripts/tests -v
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success()
+        with:
+          name: readme-captures
+          path: |
+            assets/settings-dark.png
+            assets/settings-light.png
+            assets/settings-app-dark.png
+            assets/settings-app-light.png
+            assets/settings-captures.json
+          if-no-files-found: error
