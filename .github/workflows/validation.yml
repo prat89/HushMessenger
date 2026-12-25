@@ -1,6 +1,8 @@
 name: Pinned chat validation
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - validation/pinned-chat-ordering
 
 permissions:
   contents: read
