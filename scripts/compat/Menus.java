@@ -326,6 +326,33 @@ final class Menus {
             m.getDefiningClass().equals(field.getDefiningClass()) && "Ljava/lang/Object;".equals(field.getType()) && register(read) == register(cast);
     }
 
+    /**
+     * The class the one method taking a held message as a voice message casts it to, the first check-cast within four
+     * instructions after the cast's error text (a literal, or 591's string table). Any other method naming the text has to
+     * be a merged callback body, or none is trusted. Mirrors audioMessageType in SaveVoiceMenu.kt.
+     */
+    static String menuAudioMessage(List<ClassDef> classes, Map<String, Map<Integer, String>> tables) {
+        var casters = new ArrayList<Method>();
+        for (var c : classes) for (var m : c.getMethods())
+            if ("V".equals(m.getReturnType()) && m.getImplementation() != null && !stringLoads(instructions(m), AUDIO_MESSAGE_CAST, tables).isEmpty()) casters.add(m);
+        Method asks = null;
+        MethodReference modelGetter = null;
+        for (var m : casters) {
+            var getter = menuAudioRowModel(instructions(m), tables);
+            if (getter == null) continue;
+            if (asks != null) return null;
+            asks = m;
+            modelGetter = getter;
+        }
+        if (asks == null) return null;
+        for (var m : casters) if (m != asks && !menuMergedAudioTake(m, modelGetter.getReturnType(), tables)) return null;
+        var caster = instructions(asks);
+        var named = stringLoads(caster, AUDIO_MESSAGE_CAST, tables).get(0);
+        for (int i = named[1] + 1; i < Math.min(named[1] + 5, caster.size()); i++)
+            if (caster.get(i).getOpcode() == Opcode.CHECK_CAST) return ref(caster.get(i));
+        return null;
+    }
+
     /** The sheet and its tap, taken only when every piece their stubs are written from reads as expected and is public. */
     static List<Method> saveVoiceSheet(List<ClassDef> classes, Map<String, ClassDef> byType, Map<String, Map<Integer, String>> tables) {
         Method sheet = null;
@@ -854,6 +881,28 @@ final class Menus {
         for (var send : sends) owners.add(send.getDefiningClass());
         Collections.sort(mutations);
         return owners.size() == 1 && mutations.equals(List.of("react_to_message", "react_to_message_v2")) ? sends : List.of();
+    }
+
+    static final List<String> REACTION_ADD_PARAMS = List.of("Lcom/facebook/xapp/messaging/capability/vector/Capabilities;",
+        "Lcom/facebook/xapp/messaging/reactions/model/Reaction;", "Ljava/lang/Boolean;", "Ljava/lang/Long;", "Ljava/lang/Long;",
+        "Ljava/lang/String;", "Ljava/lang/String;");
+
+    /**
+     * reaction_bar_read: every reaction sender's add that sends the reaction itself, an instance (Capabilities, Reaction,
+     * Boolean, Long, Long, String, String)V method that loads "is_removal". Mirrors ReactionBarRead.kt.
+     */
+    static List<Method> reactionBarSends(List<ClassDef> classes) {
+        var sends = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) {
+            if (method.getImplementation() == null || AccessFlags.STATIC.isSet(method.getAccessFlags()) ||
+                AccessFlags.ABSTRACT.isSet(method.getAccessFlags()) || !"V".equals(method.getReturnType()) ||
+                !refParams(method).equals(REACTION_ADD_PARAMS)) continue;
+            boolean flag = false;
+            for (var i : instructions(method))
+                if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && "is_removal".equals(s.getString())) flag = true;
+            if (flag) sends.add(method);
+        }
+        return sends;
     }
 
     static List<Method> replyReadDispatches(List<ClassDef> classes) {
@@ -2423,5 +2472,103 @@ final class Menus {
         fields.addAll(sender.subList(1, sender.size()));
         for (var id : fields) if (!openField.test(id)) return List.of();
         return List.of(label, pick, success, failure);
+    }
+
+    /**
+     * forward_several: the one static opener taking (Context, FbUserSession, ThreadKey, adapter, ForwardMessageEvent) and
+     * returning void with a local to spare, when ForwardMessageEvent holds just a NavigationTrigger and a message interface
+     * with getId(), makes itself from the two in one static factory, and one class implementing that interface writes a
+     * long field of its own after ", timeSent=" in its toString. Mirrors ForwardSeveral.kt.
+     */
+    static List<Method> forwardSeveral(List<ClassDef> classes) {
+        String event = "Lcom/facebook/xapp/messaging/feature/forwardmessage/event/ForwardMessageEvent;";
+        String trigger = "Lcom/facebook/messaging/send/trigger/NavigationTrigger;";
+        var takes = List.of("Landroid/content/Context;", "Lcom/facebook/auth/usersession/FbUserSession;", "Lcom/facebook/messaging/model/threadkey/ThreadKey;");
+        Map<String, ClassDef> byType = new HashMap<>();
+        for (var cls : classes) byType.put(cls.getType(), cls);
+        var eventClass = byType.get(event);
+        if (eventClass == null) return List.of();
+        String messageType = null;
+        int triggers = 0, fields = 0;
+        for (var field : eventClass.getFields()) {
+            if (AccessFlags.STATIC.isSet(field.getAccessFlags())) continue;
+            fields++;
+            if (field.getType().equals(trigger)) triggers++; else messageType = field.getType();
+        }
+        if (fields != 2 || triggers != 1 || messageType == null) return List.of();
+        var messageClass = byType.get(messageType);
+        if (messageClass == null || !AccessFlags.INTERFACE.isSet(messageClass.getAccessFlags())) return List.of();
+        int ids = 0;
+        for (var method : messageClass.getMethods())
+            if (method.getName().equals("getId") && method.getParameterTypes().isEmpty() && method.getReturnType().equals("Ljava/lang/String;")) ids++;
+        int factories = 0;
+        for (var method : eventClass.getMethods()) {
+            var params = method.getParameterTypes().stream().map(Object::toString).toList();
+            if (AccessFlags.STATIC.isSet(method.getAccessFlags()) && method.getReturnType().equals(event) && params.equals(List.of(trigger, messageType))) factories++;
+        }
+        if (ids != 1 || factories != 1) return List.of();
+        var openers = new ArrayList<Method>();
+        int sent = 0;
+        for (var cls : classes) {
+            for (var method : cls.getMethods()) {
+                var params = method.getParameterTypes().stream().map(Object::toString).toList();
+                if (AccessFlags.STATIC.isSet(method.getAccessFlags()) && method.getReturnType().equals("V") && params.size() == 5 &&
+                    params.subList(0, 3).equals(takes) && params.get(3).startsWith("L") && params.get(4).equals(event) &&
+                    method.getImplementation() != null && method.getImplementation().getRegisterCount() > 5) openers.add(method);
+            }
+            if (cls.getInterfaces().contains(messageType) && forwardTimeSent(cls)) sent++;
+        }
+        return openers.size() == 1 && sent == 1 && !landsOnStart(openers.get(0)) ? openers : List.of();
+    }
+
+    /** Whether a branch, a switch case or a catch handler lands on [method]'s first instruction, where the hook goes. */
+    private static boolean landsOnStart(Method method) {
+        var code = instructions(method);
+        var addresses = new int[code.size()];
+        Map<Integer, Instruction> at = new HashMap<>();
+        for (int i = 0, address = 0; i < code.size(); address += code.get(i).getCodeUnits(), i++) {
+            addresses[i] = address;
+            at.put(address, code.get(i));
+        }
+        for (int i = 0; i < code.size(); i++) {
+            var insn = code.get(i);
+            if (!(insn instanceof OffsetInstruction jump) || insn.getOpcode() == Opcode.FILL_ARRAY_DATA) continue;
+            int landing = addresses[i] + jump.getCodeOffset();
+            if (insn.getOpcode() == Opcode.PACKED_SWITCH || insn.getOpcode() == Opcode.SPARSE_SWITCH) {
+                // Case offsets count from the switch instruction, not from its payload.
+                if (at.get(landing) instanceof SwitchPayload table)
+                    for (var element : table.getSwitchElements()) if (addresses[i] + element.getOffset() == 0) return true;
+            } else if (landing == 0) return true;
+        }
+        for (var block : method.getImplementation().getTryBlocks())
+            for (var handler : block.getExceptionHandlers()) if (handler.getHandlerCodeAddress() == 0) return true;
+        return false;
+    }
+
+    /** Whether [cls]'s toString appends a long field of its own right after ", timeSent=". */
+    private static boolean forwardTimeSent(ClassDef cls) {
+        Method toString = null;
+        int count = 0;
+        for (var method : cls.getMethods())
+            if (method.getName().equals("toString") && method.getParameterTypes().isEmpty() && method.getReturnType().equals("Ljava/lang/String;")) { toString = method; count++; }
+        if (count != 1 || toString.getImplementation() == null) return false;
+        var code = instructions(toString);
+        int label = -1;
+        for (int i = 0; i < code.size() && label < 0; i++)
+            if (code.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && s.getString().equals(", timeSent=")) label = i;
+        if (label < 0) return false;
+        for (int i = label + 1; i < code.size(); i++) {
+            if (!(code.get(i) instanceof ReferenceInstruction ri) || !(ri.getReference() instanceof MethodReference call) || !call.getName().equals("append") ||
+                !call.getParameterTypes().stream().map(Object::toString).toList().equals(List.of("J"))) continue;
+            int time = ((FiveRegisterInstruction) code.get(i)).getRegisterD();
+            for (int j = i - 1; j >= 0; j--) {
+                var read = code.get(j);
+                if (read.getOpcode() != Opcode.IGET_WIDE || ((TwoRegisterInstruction) read).getRegisterA() != time) continue;
+                var field = (FieldReference) ((ReferenceInstruction) read).getReference();
+                return field.getDefiningClass().equals(cls.getType()) && field.getType().equals("J");
+            }
+            return false;
+        }
+        return false;
     }
 }

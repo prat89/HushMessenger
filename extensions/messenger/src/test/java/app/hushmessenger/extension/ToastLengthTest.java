@@ -31,14 +31,14 @@ public class ToastLengthTest {
         "message_log_clear_failed", "auto_reply_saved_none", "import_empty", "import_invalid", "import_no_choices",
         "import_too_large", "import_zip_too_large", "export_too_large",
         "import_auto_reply_off", "open_help", "no_browser", "page_blocked", "camera_missing", "camera_failed",
-        "camera_permission", "gallery_missing", "gallery_failed", "instant_gallery_shutter", "restart_save_failed", "restart_unavailable",
+        "camera_permission", "gallery_missing", "gallery_failed", "restart_save_failed", "restart_unavailable",
         "text_style_read_only", "text_style_bold_none", "text_style_italic_none", "mark_read_done", "mark_read_nothing",
         "settings_open_failed", "settings_open_instead", "message_log_restored", "message_log_restore_failed",
-        "import_same", "save_voice_menu_failed", "home_header_saved", "home_header_removed", "home_header_remove_failed",
+        "import_same", "save_voice_menu_failed", "copy_transcript_copied", "copy_transcript_failed", "home_header_saved", "home_header_removed", "home_header_remove_failed",
         "home_header_not_picture", "home_header_unreadable", "home_header_not_saved", "home_header_busy", "home_header_timeout",
         "home_header_font_saved", "home_header_font_removed", "home_header_font_remove_failed",
         "special_contacts_tracked", "special_contacts_untracked", "special_contacts_full", "special_contacts_failed", "special_contacts_cleared",
-        "chat_preview_taps_gone", StrangerSend.HELD, RemoveContact.DONE, RemoveContact.FAILED,
+        "chat_preview_taps_gone", StrangerSend.HELD, RemoveContact.DONE, RemoveContact.FAILED, RemoveContact.NOT_SAVED,
         "invisible_buttons_invisible", "invisible_buttons_visible", "invisible_buttons_pick_now", "invisible_buttons_pick_none",
         "theme_accent_saved", "theme_accent_saved_on", "theme_pasted", "theme_pasted_on",
         "own_chat_sounds_saved", "own_chat_sounds_removed", "own_chat_sounds_remove_failed", "own_chat_sounds_not_sound",
@@ -52,6 +52,7 @@ public class ToastLengthTest {
         "chat_jump_unread_found", "chat_jump_unread_none",
         "page_reset_none",
         "settings_lock_failed", "settings_lock_set", "settings_lock_changed",
+        "chat_lock_locked", "chat_lock_unlocked", "chat_lock_failed", "chat_lock_no_screen_lock", "chat_lock_prompt_failed",
         UnsendPicking.NOTHING, StoryReactions.FAILED, "chats_background_saved",
     };
 
@@ -78,6 +79,8 @@ public class ToastLengthTest {
         check(cut, "message_log_space_freed", words.get("message_log_space_freed", words.megabytes(999_900_000L)));
         check(cut, UnsendMore.DONE, words.get(UnsendMore.DONE, 148, 150));
         check(cut, UnsendMore.STOPPED, words.get(UnsendMore.STOPPED, 148, 150));
+        check(cut, ForwardSeveral.STEP, words.get(ForwardSeveral.STEP, 148, 150));
+        check(cut, ForwardSeveral.STOPPED, words.get(ForwardSeveral.STOPPED, 148, 150));
         check(cut, "call_recording_saved", words.get("call_recording_saved", "Recordings/" + CallRecording.FOLDER));
         check(cut, "save_voice_menu_saved", words.get("save_voice_menu_saved", "Recordings/" + VoiceMessages.FOLDER));
         check(cut, "call_captions_picked", words.get("call_captions_picked", CallCaptions.name("zh-TW")));
@@ -109,6 +112,8 @@ public class ToastLengthTest {
             check(cut, "auto_reply_wait_picked " + wait, words.get("auto_reply_wait_picked", words.get(AutoReply.WAIT + "_" + wait)));
         for (String pick : AutoReply.PICKS)
             check(cut, "auto_reply_wait_picked " + pick, words.get("auto_reply_wait_picked", words.get(AutoReply.PICK + "_" + pick)));
+        for (String volume : OwnChatSounds.VOLUMES)
+            check(cut, "own_chat_sounds_volume_picked " + volume, words.get("own_chat_sounds_volume_picked", words.get(OwnChatSounds.VOLUME + "_" + volume)));
         for (String size : TabIcons.SIZES)
             check(cut, "tab_icons_size_picked " + size, words.get("tab_icons_size_picked", words.percent(Integer.parseInt(size))));
         for (String dim : ChatsBackground.DIMS)

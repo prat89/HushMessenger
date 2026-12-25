@@ -94,7 +94,7 @@ internal const val TRANSCODE_IMAGE_ASYNC = "$MEDIA_TRANSCODER->transcodeImageAsy
 /** The config map that picks msys's native photo transcoder, and the Java one's decode; native code calls both by name. */
 internal const val TRANSCODE_CONFIG = "$MEDIA_TRANSCODER->getTranscodeConfig()Ljava/util/Map;"
 internal const val DECODE_BITMAP = "$MEDIA_TRANSCODER->decodeBitmap(Ljava/lang/String;DD)Landroid/graphics/Bitmap;"
-internal val ORIGINAL_PHOTO_HOOKS = setOf(TRANSCODE_IMAGE, TRANSCODE_IMAGE_ASYNC, TRANSCODE_CONFIG, DECODE_BITMAP)
+internal val ORIGINAL_PHOTO_HOOKS = setOf(TRANSCODE_IMAGE, TRANSCODE_IMAGE_ASYNC, TRANSCODE_CONFIG, DECODE_BITMAP, IMAGE_TRANSCODE_QUALITY)
 private const val DECODE_FILE = "Landroid/graphics/BitmapFactory;->decodeFile(Ljava/lang/String;)Landroid/graphics/Bitmap;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
 /** Bitmap.createScaledBitmap's own shape, and 587's helper that always filters and so drops the flag. */
@@ -140,9 +140,9 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     callButtonShapes, summaryPillHandlers, homeHeaders, composerResults, cameraLaunches, chatCameraFactories,
     captureLaunchers, launcherStarts, cameraUriChecks, internalFileOpens, galleryItemsShapes, galleryHandlerShapes,
     inboundCopies, tempFolderChecks, configHolders, playoutSwitches, playoutWriters, recordHandovers, recentMediaDetectors,
-    attributionUploads, instantCaptures, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
+    attributionUploads, instantCaptures, instantSenderShapes, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
     ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageTextColumns,
-    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
+    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, statusLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
     searchResultSources, searchSectionTypes, aiChatLaunchers,
     storyTrayBuilders,
     messageSoundPickers,
@@ -155,6 +155,8 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     pluginGateTags,
     qrSearchButtons,
     bubbleCornerTracers,
+    themeDeltaHandlers,
+    forwardOpeners,
 )
 
 /** Match semantics first, then require the exact set the build's profile records. */
@@ -230,6 +232,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(EMOJI_DRAWER).addAll(connectEmojiDrawer(scan.drawerReaders, scan.drawerAnchors, scan.drawerInterfaces))
     found.getValue(INBOX_SEARCH_BAR).addAll(connectSearchBar(scan.searchIconReaders, scan.searchIconAnchors))
     found.getValue(LONGER_NOTES).addAll(findLongerNotes(classes))
+    found.getValue(LONGER_STATUS).addAll(findLongerStatus(classes))
     found.getValue(EMOJI_SEARCH).addAll(findEmojiSearch(classes))
     found.getValue(TAB_BADGES).addAll(findTabBadges(classes))
     found.getValue(FACEBOOK_BADGE).addAll(findFacebookBadge(classes))
@@ -273,6 +276,9 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(PROFILE_MENU_CALL).addAll(findProfileMenuCalls(classes, profileMenus, stringTables))
     found.getValue(CALL_AGAIN_BUTTON).addAll(findCallAgainButtons(classes, stringTables))
     found.getValue(REACTION_READ).addAll(findReactionRead(classes, stringTables))
+    found.getValue(REACTION_BAR_READ).addAll(findReactionBarRead(classes))
+    found.getValue(INSTANT_SEEN).addAll(findInstantSeen(classes))
+    found.getValue(STRIP_PHOTO_DETAILS).addAll(findStripPhotoDetails(classes))
     found.getValue(SEARCH_SECTIONS).addAll(findSearchSections(classes))
     found.getValue(SEARCH_ITEMS).addAll(findSearchItems(classes))
     found.getValue(AI_CHAT_OPEN).addAll(findAiChatOpen(classes))
@@ -280,6 +286,8 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     pinnedBarRecipe = resolvePinnedBar(classes, found.getValue(PINNED_BAR).singleOrNull())
     found.getValue(OPEN_CHAT_SOUND).addAll(findOpenChatSound(classes))
     found.getValue(OWN_CHAT_SOUNDS).addAll(findOwnChatSounds(classes))
+    found.getValue(OWN_CHAT_SOUNDS_PREPARED).addAll(findPreparedChatSounds(classes))
+    found.getValue(OWN_CHAT_SOUNDS_DELIVERED).addAll(findDeliveredChatSound(classes))
     found.getValue(NEARBY_SCANS).addAll(patchStage("Find nearby scans") { findNearbyScans(classes) })
     found.getValue(WIFI_IDENTITY).addAll(patchStage("Find Wi-Fi identity reads") { findWifiIdentityReads(classes) })
     found.getValue(PHONE_ID_SYNC).addAll(findPhoneIdSync(classes))
@@ -298,6 +306,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(MEDIA_CAPTION_RESULT).addAll(findMediaCaptionResult(classes, found.getValue(MEDIA_CAPTION_EDITOR)))
     found.getValue(MEDIA_CAPTION_CHIP).addAll(findMediaCaptionChip(classes))
     found.getValue(MEDIA_CAPTION_CHIP_SEND).addAll(findMediaCaptionChipSend(classes, found.getValue(MEDIA_CAPTION_CHIP)))
+    found.getValue(MEDIA_CAPTION_GALLERY).addAll(findMediaCaptionGallery(classes))
     found.getValue(LANDSCAPE_LOCK).addAll(findPortraitLock(classes))
     found.getValue(LANDSCAPE_MEDIA).addAll(findMediaOrientation(classes))
     found.getValue(BLOCKED_LIST_PICTURES).addAll(findBlockedListPictures(classes))
@@ -330,6 +339,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(MESSAGE_LOG_MEDIA).addAll(findMessageLogMedia(classes))
     found.getValue(MESSAGE_LOG_LOOKUP).addAll(findMessageLogLookup(classes))
     found.getValue(MESSAGE_LOG_PREFETCH).addAll(findMessageLogPrefetch(classes))
+    found.getValue(MESSAGE_LOG_VOICE).addAll(findMessageLogVoice(classes))
     found.getValue(QUIET_LOG_CHECK).addAll(findQuietLogCheck(classes))
     found.getValue(QUIET_LOG_DROP).addAll(findQuietLogDrop(classes))
     found.getValue(CHAT_CHANNEL_KEEP).addAll(findChatChannelKeep(classes))
@@ -368,6 +378,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     for ((hook, methods) in findCustomFont(classes)) found.getValue(hook).addAll(methods)
     found.getValue(REFRESH_RATE).addAll(findRefreshRate(classes))
     found.getValue(STORY_ROW_SIZE).addAll(findStoryRowSize(classes))
+    found.getValue(STORY_ROW_MOUNT).addAll(findStoryRowMount(classes))
     found.getValue(MARK_READ_LOCALLY).addAll(findMarkReadLocally(classes))
     found.getValue(UNREAD_BADGE).addAll(findUnreadBadge(classes))
     found.getValue(CONFIRM_STRANGERS).addAll(findConfirmStrangers(classes))
@@ -384,6 +395,9 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(SEARCH_QR).addAll(findSearchQr(classes))
     found.getValue(BUBBLE_CORNERS).addAll(findBubbleCorners(classes))
     found.getValue(EXACT_TIME).addAll(findExactTime(classes))
+    found.getValue(THEME_HISTORY).addAll(findThemeHistory(classes))
+    found.getValue(THEME_HISTORY_PICKER).addAll(findThemeHistoryPicker(classes))
+    found.getValue(FORWARD_SEVERAL).addAll(findForwardSeveral(classes))
     return found
 }
 
@@ -607,6 +621,18 @@ private class ControlScan(
         // The external-browser check is the launcher's own (Uri, session) instance check; it logs no skip reason.
         if (ret == "Z" && cls.type == MESSENGER_BROWSER_LAUNCHER && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             params == listOf("Landroid/net/Uri;", BUBBLE_SESSION)) add("browser")
+        // #358: the reason check the launcher's coroutine route asks instead, the one that loads both of its reasons.
+        if (ret == "Ljava/lang/String;" && cls.type == MESSENGER_BROWSER_LAUNCHER && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            params.size == 3 && params[0] == "Landroid/net/Uri;" && params[1] == BUBBLE_SESSION &&
+            strings.containsAll(setOf(BROWSER_NO_CAPABILITY, USER_PREFERS_EXTERNAL))) add(BROWSER_REASON)
+        // #415: the link openers that hand a link to the Facebook app by name, each route named, when every route proves.
+        // Every 591 site takes the Context first and the link's Uri, so that cheap check runs before the strings.
+        if (params.firstOrNull()?.toString() == "Landroid/content/Context;" &&
+            params.any { it.toString() == "Landroid/net/Uri;" } &&
+            strings.any { it in FACEBOOK_APP_TAGS } && method.facebookAppAnswersOrNull() != null) add(FACEBOOK_APP)
+        // #306: the typed-face table, the one String to String lookup asking its own class's (String, int) face numbers.
+        if (ret == "Ljava/lang/String;" && params.size == 1 && params[0].toString() == "Ljava/lang/String;" &&
+            method.isEmoticonTable(cls)) add(EMOTICON_TABLE)
         if (ret == "Z" && AccessFlags.STATIC.isSet(method.accessFlags) && method.isPeopleSectionShape() &&
             refs.any { it.toString() in peopleJewelKeys } && refs.any { it.toString() == activeProfile.preferenceGetter }) add("people_jewel")
         if (AccessFlags.STATIC.isSet(method.accessFlags) && ret == "V" && params == listOf(cls.type) && cls.type in peopleTabHandlers &&
@@ -639,6 +665,7 @@ private class ControlScan(
             !AccessFlags.STATIC.isSet(method.accessFlags) && refs.any { foregroundAvailability.matches(it) } &&
             CLIENT_SETTINGS_TOPIC in strings) add(AVAILABILITY_SETTING)
         if (cls.type == MEDIA_TRANSCODER && method.hookId() in ORIGINAL_PHOTO_HOOKS) add("original_photo")
+        if (cls.type == MEDIA_TRANSCODER && method.hookId() == TRANSCODE_CONFIG) add(PHOTO_DETAILS_CONFIG)
         if (cls.type == MEDIA_TRANSCODER && method.isVideoTranscode(strings)) {
             add(ORIGINAL_VIDEO)
             if (method.parsesTranscodeSource()) add(XHE_TRANSCODE)
@@ -941,6 +968,7 @@ internal fun MutableMethod.validateOriginalPhoto() {
     when (hookId()) {
         TRANSCODE_CONFIG -> transcodeConfigReturn()
         DECODE_BITMAP -> decodeFileCall()
+        IMAGE_TRANSCODE_QUALITY -> validateImageQuality()
     }
 }
 
@@ -1005,6 +1033,10 @@ internal fun MutableMethod.injectOriginalPhoto() {
                 invoke-static/range {p1 .. p5}, $ORIGINAL_PHOTO->decodeHeight(Ljava/lang/String;DD)D
                 move-result-wide p4
             """.trimIndent())
+            return
+        }
+        IMAGE_TRANSCODE_QUALITY -> {
+            injectImageQuality()
             return
         }
     }
@@ -1092,6 +1124,111 @@ internal fun MutableMethod.injectBrowserPreference() {
     val branch = validateBrowserPreference()
     // p1 is the Uri. The check returns on v0 being true as "open it outside", so the stock branch takes the answer.
     addInstructions(branch, "invoke-static {v0, p1}, $SETTINGS->preferExternalBrowser(ZLandroid/net/Uri;)Z\nmove-result v0")
+}
+
+internal const val BROWSER_REASON = "browser_reason"
+
+/** What the launcher's reason check answers when Messenger's own "open links externally" preference says yes. */
+internal const val USER_PREFERS_EXTERNAL = "user_prefers_external"
+
+/** What it answers first, when Messenger's own browser can't take the link. Only this method loads both. */
+internal const val BROWSER_NO_CAPABILITY = "no_capability"
+
+/**
+ * #358: the launcher's coroutine route, which its own entries and a shared link's card take, asks this method and never
+ * the "browser" check whether a link leaves Messenger. It's the launcher's one instance method taking the link, the
+ * session and the screen and answering a String: a boolean preference read, its move-result, an if-eqz on that result
+ * past the answer, then "user_prefers_external" and its return. Returns the move-result's index, where the answer goes
+ * through the same helper the "browser" check asks.
+ */
+internal fun Method.browserReasonAnswer(): Int {
+    fun changed(): Nothing = throw PatchException("Messenger controls: the browser launcher's external-link reason no longer matches the tested build")
+    val code = implementation?.instructions?.toList() ?: changed()
+    val params = parameterTypes.map { it.toString() }
+    if (definingClass != MESSENGER_BROWSER_LAUNCHER || returnType != "Ljava/lang/String;" || params.size != 3 ||
+        params[0] != "Landroid/net/Uri;" || params[1] != BUBBLE_SESSION || AccessFlags.STATIC.isSet(accessFlags)) changed()
+    val answer = code.indices.singleOrNull { i ->
+        ((code[i] as? ReferenceInstruction)?.reference as? StringReference)?.string == USER_PREFERS_EXTERNAL
+    } ?: changed()
+    val read = answer - 3
+    val call = code.getOrNull(read)
+    val result = code.getOrNull(read + 1) as? OneRegisterInstruction
+    val branch = code.getOrNull(read + 2) as? OneRegisterInstruction
+    val uri = parameterRegister(1)
+    if (call?.opcode != Opcode.INVOKE_VIRTUAL || ((call as ReferenceInstruction).reference as? DexMethodReference)?.returnType != "Z" ||
+        result == null || code[read + 1].opcode != Opcode.MOVE_RESULT || branch == null || code[read + 2].opcode != Opcode.IF_EQZ ||
+        branch.registerA != result.registerA || code[answer].opcode != Opcode.CONST_STRING ||
+        code.getOrNull(answer + 1)?.opcode != Opcode.RETURN_OBJECT || (read + 2) in jumpTargets() || uri > 15 ||
+        result.registerA > 15 || code.any { (it as? OneRegisterInstruction)?.registerA == uri && it.opcode.setsRegister() }) changed()
+    return read + 1
+}
+
+/** The preference's answer goes through the same helper the "browser" check asks, so a web link reads as "prefers external". */
+internal fun MutableMethod.injectBrowserReason() {
+    val at = browserReasonAnswer()
+    val answer = (getInstruction(at) as OneRegisterInstruction).registerA
+    addInstructions(at + 1, "invoke-static {v$answer, p1}, $SETTINGS->preferExternalBrowser(ZLandroid/net/Uri;)Z\nmove-result v$answer")
+}
+
+internal const val FACEBOOK_APP = "facebook_app"
+
+/** The names Messenger's link openers give a hand-off to the Facebook app, one per route (#415). */
+internal val FACEBOOK_APP_TAGS = setOf(
+    "LinkHandlingHelper#launchFacebookApp:1", "FacebookVideosLinkHandler#createPlatformParams:1", "FacebookLinksHelper#launchFb4a:1",
+)
+
+/** How far before its name a route asks the Facebook app's launcher. 591's video route logs a failure in between. */
+private const val FACEBOOK_APP_REACH = 40
+
+/** The launcher's "does the Facebook app take this destination" call: one object argument, a boolean answer. */
+private fun Instruction.asksFacebookApp(): Boolean {
+    val method = (this as? ReferenceInstruction)?.reference as? DexMethodReference ?: return false
+    return opcode == Opcode.INVOKE_VIRTUAL && method.returnType == "Z" && method.parameterTypes.size == 1 &&
+        method.parameterTypes[0].toString().startsWith("L")
+}
+
+/**
+ * #415: a tapped Facebook link asks the Facebook app's launcher whether the app takes the link and, on a yes, opens the
+ * Facebook app by name. Neither `Open web links externally` nor the app Android picks for facebook.com links is asked.
+ * Each route names its launch with one of [FACEBOOK_APP_TAGS]. The yes it acts on is the nearest launcher call before
+ * the name, its move-result into a four-bit register, then an if-eqz or if-nez on that register (nothing jumps onto
+ * it) whose yes side runs straight into the name. Every route of a method asks the same launcher call. Returns the
+ * move-results' indexes, last first, so inserting after one keeps the others where they are; null when it doesn't hold.
+ */
+internal fun Method.facebookAppAnswersOrNull(): List<Int>? {
+    val code = implementation?.instructions?.toList() ?: return null
+    val tags = code.indices.filter { i -> ((code[i] as? ReferenceInstruction)?.reference as? StringReference)?.string in FACEBOOK_APP_TAGS }
+    if (tags.isEmpty()) return null
+    val landings = jumpTargets()
+    val asked = mutableSetOf<String>()
+    val answers = tags.map { tag ->
+        val call = (tag - 1 downTo maxOf(0, tag - FACEBOOK_APP_REACH)).firstOrNull { code[it].asksFacebookApp() } ?: return null
+        val result = code.getOrNull(call + 1) as? OneRegisterInstruction ?: return null
+        val branch = code.getOrNull(call + 2) as? OneRegisterInstruction ?: return null
+        if (code[call + 1].opcode != Opcode.MOVE_RESULT || result.registerA > 15 || branch.registerA != result.registerA ||
+            (call + 2) in landings) return null
+        val yes = when (code[call + 2].opcode) {
+            Opcode.IF_EQZ -> call + 3
+            Opcode.IF_NEZ -> code.branchTarget(call + 2)
+            else -> return null
+        }
+        if (yes < call + 3 || yes > tag || (yes until tag).any { code[it] is OffsetInstruction || !code[it].opcode.canContinue() }) return null
+        asked += ((code[call] as ReferenceInstruction).reference as DexMethodReference).toString()
+        call + 1
+    }
+    if (asked.size != 1) return null
+    return answers.distinct().sortedDescending()
+}
+
+internal fun Method.facebookAppAnswers(): List<Int> = facebookAppAnswersOrNull()
+    ?: throw PatchException("Messenger controls: the Facebook app hand-off no longer matches the tested build")
+
+/** Each yes goes through the extension, which keeps it only when the person's own choices send the link to Facebook. */
+internal fun MutableMethod.injectFacebookApp() {
+    for (at in facebookAppAnswers()) {
+        val answer = (getInstruction(at) as OneRegisterInstruction).registerA
+        addInstructions(at + 1, "invoke-static {v$answer}, $SETTINGS->facebookAppTakes(Z)Z\nmove-result v$answer")
+    }
 }
 
 /** Instruction index a branch lands on, or -1 when it doesn't start an instruction. */

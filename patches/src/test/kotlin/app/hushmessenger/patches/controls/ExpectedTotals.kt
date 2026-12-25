@@ -6,11 +6,11 @@ package app.hushmessenger.patches.controls
  */
 internal object ExpectedTotals {
     /** Settings controls, each its own patch. */
-    const val CONTROLS = 149
+    const val CONTROLS = 159
     /** Controls whose description sends people to HushMessenger settings > Controls. */
-    const val DIRECTED_CONTROLS = 148
+    const val DIRECTED_CONTROLS = 158
     /** Controls declared through controlPatch, whose injection HookInjectionReplayTest replays on the real builds. */
-    const val REPLAYED_CONTROLS = 144
+    const val REPLAYED_CONTROLS = 152
     /**
      * Hook methods per 591 build, as many as 590 had: 591 picks Roboto in three places (590: one), shows its growth
      * banners from one gate (590: two) and has no Turn off row left on the storage page (590: one). 590 reads the emoji drawer flag in one instance getter the renderer calls
@@ -37,9 +37,24 @@ internal object ExpectedTotals {
      * answer Messenger's plugin gate and the search bar's QR code check (#207), and two add Select all to Delete
      * messages: the circle tap's call and the Delete bar's event handler (#207), and one adds a + to the story reaction
      * row (#359), and one rounds or squares the chat bubbles' corners (#299), and one hands the chat list's time to the
-     * extension right after Messenger writes it (#372).
+     * extension right after Messenger writes it (#372), and three give the Status screen the longer note limit: its text
+     * box and the two places its view model builds the screen state (#405), and five read Litho's visible rect in its
+     * mounting views, so a tile of the smaller stories row mounts its name (#240), and one answers the second flag of
+     * the redesigned emoji drawer (#348), and one more for Send Instants from your gallery, which now holds the shutter
+     * and gates the photo's sender where it used to answer at the capture callback (#375), and one hands the browser
+     * launcher's reason check, which a link card takes, the Open web links externally answer (#358), and two pass the
+     * Facebook app hand-off in the chat link opener and the Facebook links helper through the person's link choices
+     * (#415), and one more hands an HD photo's JPEG quality to the extension (#324), and one holds back an Instant's
+     * seen (#331), and two hand the reaction bar's Mailbox and encrypted senders over, so a reaction shows Seen (#287),
+     * and one hands the log a voice message's clip from its chat's voice bubble (#239), and two take a photo's details
+     * out: the resizer's tag save, and the transcode config Send photos at original quality hooks too (#276), and two
+     * more for the chat sounds: the stream a prepared sound plays on, and the open chat's delivery receipt (#224), and
+     * one keeps typed emoticons as text at Messenger's table of typed faces (#306), and one sends the gallery tray's
+     * words ahead of its photos (#195), and two keep a chat's recent themes: the theme delta handler's call once the
+     * chat's new theme is built, and the theme picker's list on its way in (#282), and one asks the extension before
+     * the chat's forward screen opens (#398).
      */
-    const val HOOKS_591 = 401
+    const val HOOKS_591 = 428
     /** The complete synthetic discovery fixture, one method per expected hook. */
-    const val DISCOVERY_FIXTURE_HOOKS = 366
+    const val DISCOVERY_FIXTURE_HOOKS = 388
 }

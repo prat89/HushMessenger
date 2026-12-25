@@ -1291,6 +1291,87 @@ final class Extras {
         return found.size() == 1 ? found : List.of();
     }
 
+    private static final String OWN_CHAT_STREAM = "Lapp/hushmessenger/extension/OwnChatSounds;->stream(II)I";
+    private static final String OWN_CHAT_DELIVERED = "Lapp/hushmessenger/extension/OwnChatSounds;->delivered()V";
+    private static final String LEGACY_STREAM = "Landroid/media/AudioAttributes$Builder;->setLegacyStreamType(I)Landroid/media/AudioAttributes$Builder;";
+    private static final String MAP_PUT = "Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";
+
+    private static boolean callsRawSoundPlayer(Instruction i) {
+        if (i.getOpcode() != Opcode.INVOKE_STATIC && i.getOpcode() != Opcode.INVOKE_STATIC_RANGE) return false;
+        if (!(((ReferenceInstruction) i).getReference() instanceof MethodReference call) || !"Z".equals(call.getReturnType())) return false;
+        return typeNames(call.getParameterTypes()).equals(List.of(call.getDefiningClass(), "F", "I", "I", "Z"));
+    }
+
+    /**
+     * Mirrors preparedSoundSite in OwnChatSounds.kt for a stock build: an instance run()V with one call to a method of the
+     * sound method's outline, whose id and stream registers fit in four bits, then one setLegacyStreamType on that stream
+     * register, which nothing between the two writes.
+     */
+    static boolean preparedSoundSite(Method m) {
+        if (!"run".equals(m.getName()) || !"V".equals(m.getReturnType()) || !m.getParameterTypes().isEmpty() ||
+            AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null) return false;
+        var code = instructions(m);
+        int call = -1, set = -1;
+        for (int i = 0; i < code.size(); i++) {
+            if (callsRawSoundPlayer(code.get(i))) {
+                if (call >= 0) return false;
+                call = i;
+            }
+            if (code.get(i).getOpcode() == Opcode.INVOKE_VIRTUAL && LEGACY_STREAM.equals(ref(code.get(i)))) {
+                if (set >= 0) return false;
+                set = i;
+            }
+            if (OWN_CHAT_STREAM.equals(ref(code.get(i)))) return false;
+        }
+        if (call < 0 || set < call) return false;
+        var arguments = callArgs(code.get(call));
+        if (arguments.size() != 5) return false;
+        int id = arguments.get(2), stream = arguments.get(3);
+        if (id > 15 || stream > 15 || id == stream) return false;
+        var setArguments = callArgs(code.get(set));
+        if (setArguments.size() != 2 || setArguments.get(1) != stream) return false;
+        for (int i = call + 1; i < set; i++) if (writes(code.get(i), stream)) return false;
+        return true;
+    }
+
+    /** own_chat_sounds_prepared: the sound player's one prepared sound. Mirrors findPreparedChatSounds. */
+    static List<Method> preparedChatSounds(List<ClassDef> classes) {
+        var found = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) if (preparedSoundSite(method)) found.add(method);
+        return found.size() == 1 ? found : List.of();
+    }
+
+    private static String loaded(Instruction i) {
+        return (i.getOpcode() == Opcode.CONST_STRING || i.getOpcode() == Opcode.CONST_STRING_JUMBO) &&
+            ((ReferenceInstruction) i).getReference() instanceof StringReference sr ? sr.getString() : null;
+    }
+
+    /**
+     * Mirrors deliveredSoundSite in OwnChatSounds.kt for a stock build: exactly one `const-string vA, "op"`, then
+     * `const-string vB, "delivery_receipt_rendered"`, then `Map.put` on vA and vB.
+     */
+    static boolean deliveredSoundSite(Method m) {
+        if (m.getImplementation() == null) return false;
+        var code = instructions(m);
+        int traces = 0;
+        for (int at = 0; at + 2 < code.size(); at++) {
+            if (OWN_CHAT_DELIVERED.equals(ref(code.get(at)))) return false;
+            if (!"op".equals(loaded(code.get(at))) || !"delivery_receipt_rendered".equals(loaded(code.get(at + 1)))) continue;
+            var put = code.get(at + 2);
+            if (put.getOpcode() != Opcode.INVOKE_INTERFACE || !MAP_PUT.equals(ref(put))) continue;
+            var arguments = callArgs(put);
+            if (arguments.size() == 3 && arguments.get(1) == register(code.get(at)) && arguments.get(2) == register(code.get(at + 1))) traces++;
+        }
+        return traces == 1;
+    }
+
+    /** own_chat_sounds_delivered: the open chat's one delivery receipt trace. Mirrors findDeliveredChatSound. */
+    static List<Method> deliveredChatSound(List<ClassDef> classes) {
+        var found = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) if (deliveredSoundSite(method)) found.add(method);
+        return found.size() == 1 ? found : List.of();
+    }
+
     private static final String MARK_THREADS_PARAMS = "Lcom/facebook/messaging/service/model/MarkThreadsParams;";
     private static final String MARK_THREADS_RESULT = "Lcom/facebook/fbservice/service/OperationResult;";
     private static final String MARK_THREAD_KEY = "Lcom/facebook/messaging/model/threadkey/ThreadKey;";
@@ -1477,5 +1558,150 @@ final class Extras {
         if (oneToOne.size() != 1 || group.size() != 1) return List.of();
         if (Media.mediaTargets(oneToOne.get(0)).contains(0) || Media.mediaTargets(group.get(0)).contains(0)) return List.of();
         return List.of(oneToOne.get(0), group.get(0));
+    }
+
+    private static final String STATUS_VIEW_MODEL = "Lcom/facebook/presence/status/creation/composer/viewmodel/StatusComposerViewModel;";
+    private static final Set<Opcode> STATUS_OBJECT_MOVES = Set.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16);
+
+    private static List<Integer> statusArgs(Instruction i) {
+        var out = new ArrayList<Integer>();
+        if (i instanceof RegisterRangeInstruction r) for (int k = 0; k < r.getRegisterCount(); k++) out.add(r.getStartRegister() + k);
+        else if (i instanceof FiveRegisterInstruction f) {
+            int[] all = {f.getRegisterC(), f.getRegisterD(), f.getRegisterE(), f.getRegisterF(), f.getRegisterG()};
+            for (int k = 0; k < f.getRegisterCount(); k++) out.add(all[k]);
+        }
+        return out;
+    }
+
+    /** Mirrors buildsWith in LongerStatus.kt: a constructor call on an object held in created that hands it register. */
+    private static boolean statusBuildsWith(Instruction i, Set<Integer> created, int register) {
+        if (i.getOpcode() != Opcode.INVOKE_DIRECT && i.getOpcode() != Opcode.INVOKE_DIRECT_RANGE) return false;
+        if (!(i instanceof ReferenceInstruction r) || !(r.getReference() instanceof MethodReference m) || !"<init>".equals(m.getName())) return false;
+        var args = statusArgs(i);
+        return !args.isEmpty() && created.contains(args.get(0)) && args.subList(1, args.size()).contains(register);
+    }
+
+    /** Mirrors stateLimitAt in LongerStatus.kt: the view model's 60 going straight into the screen state it builds. */
+    private static boolean isStateLimit(List<Instruction> code, int loadAt, Set<Integer> targets) {
+        var load = code.get(loadAt);
+        if (load.getOpcode() != Opcode.CONST_16 || ((NarrowLiteralInstruction) load).getNarrowLiteral() != 60) return false;
+        int limit = ((OneRegisterInstruction) load).getRegisterA();
+        var created = new HashSet<Integer>();
+        for (int at = loadAt + 1; at < code.size(); at++) {
+            var i = code.get(at);
+            if (targets.contains(at) || i instanceof OffsetInstruction) return false;
+            if (statusBuildsWith(i, created, limit)) return true;
+            if (writes(i, limit)) return false;
+            if (i.getOpcode() == Opcode.NEW_INSTANCE) {
+                created.clear();
+                created.add(((OneRegisterInstruction) i).getRegisterA());
+            } else if (STATUS_OBJECT_MOVES.contains(i.getOpcode()) && created.contains(((TwoRegisterInstruction) i).getRegisterB())) {
+                created.add(((TwoRegisterInstruction) i).getRegisterA());
+            } else {
+                created.removeIf(r -> writes(i, r));
+            }
+        }
+        return false;
+    }
+
+    /** Mirrors boxLimitAt in LongerStatus.kt: an int field read the next two instructions build the text filter with. */
+    private static boolean isBoxLimit(List<Instruction> code, int readAt, Set<Integer> targets) {
+        var read = code.get(readAt);
+        if (read.getOpcode() != Opcode.IGET || !(read instanceof ReferenceInstruction rr) || !(rr.getReference() instanceof FieldReference f)
+            || !"I".equals(f.getType())) return false;
+        int limit = ((OneRegisterInstruction) read).getRegisterA();
+        int createAt = readAt + 1;
+        if (createAt >= code.size() || targets.contains(createAt) || code.get(createAt).getOpcode() != Opcode.NEW_INSTANCE) return false;
+        int created = ((OneRegisterInstruction) code.get(createAt)).getRegisterA();
+        int buildAt = createAt + 1;
+        while (buildAt < code.size() && STATUS_OBJECT_MOVES.contains(code.get(buildAt).getOpcode())) {
+            int into = ((OneRegisterInstruction) code.get(buildAt)).getRegisterA();
+            if (targets.contains(buildAt) || into == limit || into == created) return false;
+            buildAt++;
+        }
+        if (buildAt >= code.size() || targets.contains(buildAt)) return false;
+        var build = code.get(buildAt);
+        if (!statusBuildsWith(build, Set.of(created), limit)) return false;
+        var args = statusArgs(build);
+        if (args.get(args.size() - 1) != limit) return false;
+        var types = ((MethodReference) ((ReferenceInstruction) build).getReference()).getParameterTypes();
+        return !types.isEmpty() && "I".contentEquals(types.get(types.size() - 1));
+    }
+
+    private static boolean loadsStatusTextBox(List<Instruction> code) {
+        for (var i : code) if (i instanceof ReferenceInstruction r && r.getReference() instanceof StringReference s
+            && "StatusBubbleActivityTextInput".equals(s.getString())) return true;
+        return false;
+    }
+
+    /**
+     * longer_status: the Status screen view model's methods that hand 60 to the screen state, and the one text box method
+     * (it loads "StatusBubbleActivityTextInput") that builds its text filter from an int field, each with exactly one such
+     * site, taken only together. Mirrors findLongerStatus in LongerStatus.kt.
+     */
+    static List<Method> longerStatus(List<ClassDef> classes) {
+        var states = new ArrayList<Method>();
+        var boxes = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) {
+            if (method.getImplementation() == null) continue;
+            boolean state = STATUS_VIEW_MODEL.equals(cls.getType());
+            var code = instructions(method);
+            if (!state && !loadsStatusTextBox(code)) continue;
+            var targets = mediaTargets(method);
+            int sites = 0;
+            for (int at = 0; at < code.size(); at++) {
+                if (state ? isStateLimit(code, at, targets) : isBoxLimit(code, at, targets)) sites++;
+            }
+            if (sites == 1) (state ? states : boxes).add(method);
+        }
+        if (states.isEmpty() || boxes.size() != 1) return List.of();
+        var found = new ArrayList<Method>();
+        // Class order, then method order, the way the Kotlin walk returns them.
+        for (var cls : classes) for (var method : cls.getMethods()) if (states.contains(method) || boxes.contains(method)) found.add(method);
+        return found;
+    }
+
+    static final String INSTANT_SEEN_WORKER = "Lcom/facebook/messaging/quicksnap/worker/viewersync/MsgrQuicksnapMarkSeenSyncWorker;";
+
+    /**
+     * InstantSeen.kt's instantSeenSite: in the Instants seen job, a static call answering a List, its result in vL,
+     * `if-nez vL` onto the join, `sget-object vL` of the empty list, then the join. The first List.size() after the join
+     * asks vL alone and nothing between writes it. Exactly one such join.
+     */
+    static boolean instantSeenSite(Method method) {
+        if (!INSTANT_SEEN_WORKER.equals(method.getDefiningClass()) || !"Ljava/lang/Object;".equals(method.getReturnType()) ||
+            method.getImplementation() == null) return false;
+        var code = instructions(method);
+        var targets = mediaTargets(method);
+        int[] addresses = new int[code.size() + 1];
+        for (int i = 0; i < code.size(); i++) addresses[i + 1] = addresses[i] + code.get(i).getCodeUnits();
+        int sites = 0;
+        for (int at = 4; at < code.size(); at++) {
+            var made = code.get(at - 4);
+            if ((made.getOpcode() != Opcode.INVOKE_STATIC && made.getOpcode() != Opcode.INVOKE_STATIC_RANGE) ||
+                !(((ReferenceInstruction) made).getReference() instanceof MethodReference call) || !"Ljava/util/List;".equals(call.getReturnType())) continue;
+            if (code.get(at - 3).getOpcode() != Opcode.MOVE_RESULT_OBJECT) continue;
+            int list = register(code.get(at - 3));
+            var test = code.get(at - 2);
+            if (test.getOpcode() != Opcode.IF_NEZ || register(test) != list) continue;
+            if (addresses[at - 2] + ((OffsetInstruction) test).getCodeOffset() != addresses[at] || !targets.contains(at)) continue;
+            var empty = code.get(at - 1);
+            if (empty.getOpcode() != Opcode.SGET_OBJECT || register(empty) != list) continue;
+            int size = -1;
+            for (int i = at; i < code.size() && size < 0; i++) if ("Ljava/util/List;->size()I".equals(ref(code.get(i)))) size = i;
+            if (size < 0 || !callArgs(code.get(size)).equals(List.of(list))) continue;
+            boolean written = false;
+            for (int i = at; i < size; i++) if (writes(code.get(i), list)) written = true;
+            if (!written) sites++;
+        }
+        return sites == 1;
+    }
+
+    /** instant_seen: the Instants seen job's one method that builds the id list. Mirrors findInstantSeen. */
+    static List<Method> instantSeenJobs(List<ClassDef> classes) {
+        var jobs = new ArrayList<Method>();
+        for (var cls : classes) if (INSTANT_SEEN_WORKER.equals(cls.getType()))
+            for (var method : cls.getMethods()) if (instantSeenSite(method)) jobs.add(method);
+        return jobs.size() == 1 ? jobs : List.of();
     }
 }

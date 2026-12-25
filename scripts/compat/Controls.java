@@ -95,6 +95,7 @@ final class Controls {
         found.get("emoji_drawer").addAll(emojiDrawerReaders(classes));
         found.get("inbox_search_bar").addAll(searchIconReaders(classes));
         found.get("longer_notes").addAll(longerNotes(classes));
+        found.get("longer_status").addAll(longerStatus(classes));
         found.get("emoji_search").addAll(emojiSearchWatchers(classes));
         found.get("tab_badges").addAll(tabBadgeDispatchers(classes));
         found.get("facebook_badge").addAll(facebookBadgeChecks(classes));
@@ -129,6 +130,9 @@ final class Controls {
         found.get("reply_read").addAll(replyReadDispatches(classes));
         found.get("delivery_receipt").addAll(deliveryReceiptSends(classes));
         found.get("reaction_read").addAll(reactionSends(classes, stringTables));
+        found.get("reaction_bar_read").addAll(reactionBarSends(classes));
+        found.get("instant_seen").addAll(instantSeenJobs(classes));
+        found.get("strip_photo_details").addAll(photoDetailsSaves(classes));
         found.get("analytics_uploads").addAll(analyticsUploads(classes));
         found.get("analytics_uploads").addAll(boundUploadTasks(classes));
         found.get("analytics_uploads").addAll(xanalyticsUploadTimers(classes));
@@ -150,10 +154,14 @@ final class Controls {
         found.get("story_create_tile").addAll(storyCreateTile(classes));
         found.get("open_chat_sound").addAll(openChatSound(classes));
         found.get("own_chat_sounds").addAll(ownChatSounds(classes));
+        found.get("own_chat_sounds_prepared").addAll(preparedChatSounds(classes));
+        found.get("own_chat_sounds_delivered").addAll(deliveredChatSound(classes));
         found.get("story_hold").addAll(storyHold(classes));
         found.get("story_reaction_pick").addAll(storyReactionPick(classes));
         found.get("bubble_corners").addAll(bubbleCorners(classes));
         found.get("exact_time").addAll(exactTime(classes));
+        found.get("theme_history").addAll(themeHistory(classes));
+        found.get("theme_history_picker").addAll(themeHistoryPicker(classes));
         found.get("inbox_typing").addAll(inboxTyping(classes));
         found.get("media_caption").addAll(mediaCaption(classes));
         found.get("media_caption_editor").addAll(mediaCaptionEditor(classes, found.get("media_caption")));
@@ -162,6 +170,7 @@ final class Controls {
         found.get("media_caption_result").addAll(mediaCaptionResult(classes, found.get("media_caption_editor"), stringTables));
         found.get("media_caption_chip").addAll(mediaCaptionChip(classes));
         found.get("media_caption_chip_send").addAll(mediaCaptionChipSend(classes, found.get("media_caption_chip")));
+        found.get("media_caption_gallery").addAll(mediaCaptionGallery(classes));
         found.get("chat_preview").addAll(chatPreview(classes));
         found.get("chat_preview_size").addAll(chatPreviewSize(classes));
         found.get("chat_bar_plus_menu").addAll(chatBarPlusMenu(classes));
@@ -210,6 +219,7 @@ final class Controls {
         found.get("message_log_media").addAll(messageLogMedia(classes, stringTables));
         found.get("message_log_lookup").addAll(messageLogLookup(classes));
         found.get("message_log_prefetch").addAll(messageLogPrefetch(classes));
+        found.get("message_log_voice").addAll(messageLogVoice(classes, stringTables));
         found.get("quiet_log_check").addAll(quietLogCheck(classes));
         found.get("quiet_log_drop").addAll(quietLogDrop(classes));
         found.get("chat_channel_keep").addAll(chatChannelKeep(classes));
@@ -452,6 +462,26 @@ final class Controls {
                     paramTypes.equals(List.of("Landroid/net/Uri;", BUBBLE_SESSION))) {
                     found.get("browser").add(method);
                 }
+                // browser_reason (#358): the reason check the launcher's coroutine route asks instead, the one method
+                // loading both of its reasons, when it proves the shape browserReasonAnswer in ControlHooks.kt takes.
+                if ("Ljava/lang/String;".equals(method.getReturnType()) && MESSENGER_BROWSER_LAUNCHER.equals(cls.getType()) && !isStatic &&
+                    paramTypes.size() == 3 && "Landroid/net/Uri;".equals(paramTypes.get(0)) && BUBBLE_SESSION.equals(paramTypes.get(1)) &&
+                    strings.contains("no_capability") && strings.contains("user_prefers_external") && browserReasonProved(method)) {
+                    found.get("browser_reason").add(method);
+                }
+                // facebook_app (#415): the link openers that hand a link to the Facebook app by name, each route named,
+                // when every route proves the shape facebookAppAnswers in ControlHooks.kt takes.
+                if (!paramTypes.isEmpty() && "Landroid/content/Context;".equals(paramTypes.get(0))
+                        && paramTypes.contains("Landroid/net/Uri;")
+                        && strings.stream().anyMatch(FACEBOOK_APP_TAGS::contains) && facebookAppProved(method)) {
+                    found.get("facebook_app").add(method);
+                }
+                // emoticon_table (#306): the String to String lookup asking its own class's static (String, int) to short
+                // table that loads ":trans:" and "(:", the shape isEmoticonTable in KeepEmoticons.kt takes.
+                if ("Ljava/lang/String;".equals(method.getReturnType()) && paramTypes.equals(List.of("Ljava/lang/String;"))
+                        && isEmoticonTable(cls, method)) {
+                    found.get("emoticon_table").add(method);
+                }
 
                 // link_player: the message handler's opener, then the launcher's two own void entries, one of them
                 // static on every tested build, Instagram's link launcher, and the Bloks open-URL action whose one
@@ -602,8 +632,14 @@ final class Controls {
 
                 // original_photo: the encrypted-chat photo transcoder's entry points, its config and its Java decode, named the same in every build
                 if ("Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;".equals(cls.getType()) &&
-                    !isStatic && ORIGINAL_PHOTO_HOOKS.contains(hookId(method))) {
+                    !isStatic && ORIGINAL_PHOTO_HOOKS.contains(hookId(method)) &&
+                    (!IMAGE_TRANSCODE_QUALITY.equals(hookId(method)) || imageQualitySite(method))) {
                     found.get("original_photo").add(method);
+                }
+
+                // photo_details_config: the same config, handed to Remove photo details on its way out (#276)
+                if ("Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;".equals(cls.getType()) && photoDetailsConfig(method)) {
+                    found.get("photo_details_config").add(method);
                 }
 
                 // original_video: the video transcoder's private worker, which holds the passthrough size check
@@ -834,10 +870,12 @@ final class Controls {
         found.get("remove_contact").addAll(removeContact(classes));
         found.get("unsend_more").addAll(unsendMore(classes));
         found.get("unsend_more_picking").addAll(unsendPicking(classes));
+        found.get("forward_several").addAll(forwardSeveral(classes));
         found.get("profile_menu_call").addAll(profileMenuCalls(classes, profileMenus, stringTables));
         found.get("call_again_button").addAll(callAgainButtons(classes, stringTables));
         found.get("refresh_rate").addAll(refreshRate(classes));
         found.get("story_row_size").addAll(refreshRate(classes));
+        found.get("story_row_mount").addAll(storyRowMount(classes));
         found.get("mark_read_locally").addAll(markReadLocally(classes));
         found.get("unread_badge").addAll(unreadBadge(classes));
         found.get("confirm_strangers").addAll(confirmStrangers(classes));
@@ -920,5 +958,150 @@ final class Controls {
             at++;
         }
         return false;
+    }
+
+    /**
+     * The launcher's reason check proves when "user_prefers_external" is loaded once, right after a boolean instance read,
+     * its move-result and an if-eqz on that register nothing jumps onto, then returned; the Uri parameter is never
+     * written and both registers fit four bits. Mirrors browserReasonAnswer in ControlHooks.kt.
+     */
+    static boolean browserReasonProved(Method m) {
+        var code = instructions(m);
+        int answer = -1;
+        for (int i = 0; i < code.size(); i++) {
+            if (code.get(i) instanceof ReferenceInstruction r && r.getReference() instanceof StringReference s &&
+                "user_prefers_external".equals(s.getString())) {
+                if (answer >= 0) return false;
+                answer = i;
+            }
+        }
+        int read = answer - 3;
+        if (read < 0 || answer + 1 >= code.size()) return false;
+        var call = code.get(read);
+        if (call.getOpcode() != Opcode.INVOKE_VIRTUAL || !(((ReferenceInstruction) call).getReference() instanceof MethodReference mr) ||
+            !"Z".equals(mr.getReturnType())) return false;
+        if (code.get(read + 1).getOpcode() != Opcode.MOVE_RESULT || code.get(read + 2).getOpcode() != Opcode.IF_EQZ) return false;
+        int result = ((OneRegisterInstruction) code.get(read + 1)).getRegisterA();
+        if (((OneRegisterInstruction) code.get(read + 2)).getRegisterA() != result || result > 15) return false;
+        if (code.get(answer).getOpcode() != Opcode.CONST_STRING || code.get(answer + 1).getOpcode() != Opcode.RETURN_OBJECT) return false;
+        if (mediaTargets(m).contains(read + 2)) return false;
+        int uri = parameterRegister(m, 1);
+        if (uri > 15) return false;
+        for (var i : code) if (i instanceof OneRegisterInstruction o && o.getRegisterA() == uri && i.getOpcode().setsRegister()) return false;
+        return true;
+    }
+
+    static final Set<String> FACEBOOK_APP_TAGS = Set.of(
+        "LinkHandlingHelper#launchFacebookApp:1", "FacebookVideosLinkHandler#createPlatformParams:1", "FacebookLinksHelper#launchFb4a:1");
+
+    /** The launcher's "does the Facebook app take this destination" call: one object argument, a boolean answer. */
+    static boolean asksFacebookApp(Instruction i) {
+        return i.getOpcode() == Opcode.INVOKE_VIRTUAL && i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference m &&
+            "Z".equals(m.getReturnType()) && m.getParameterTypes().size() == 1 && m.getParameterTypes().get(0).toString().startsWith("L");
+    }
+
+    /**
+     * Each route's name has the launcher's call at most 40 instructions before it, then its move-result into a four-bit
+     * register, then an if-eqz or if-nez on it that nothing jumps onto, whose yes side runs straight into the name; every
+     * route asks the same call. Mirrors facebookAppAnswersOrNull in ControlHooks.kt.
+     */
+    static boolean facebookAppProved(Method m) {
+        var code = instructions(m);
+        var landings = mediaTargets(m);
+        var asked = new HashSet<String>();
+        boolean any = false;
+        for (int tag = 0; tag < code.size(); tag++) {
+            if (!(code.get(tag) instanceof ReferenceInstruction t && t.getReference() instanceof StringReference s &&
+                FACEBOOK_APP_TAGS.contains(s.getString()))) continue;
+            any = true;
+            int call = -1;
+            for (int i = tag - 1; i >= Math.max(0, tag - 40); i--) if (asksFacebookApp(code.get(i))) { call = i; break; }
+            if (call < 0 || call + 2 >= code.size()) return false;
+            if (code.get(call + 1).getOpcode() != Opcode.MOVE_RESULT || !(code.get(call + 2) instanceof OneRegisterInstruction branch)) return false;
+            int result = ((OneRegisterInstruction) code.get(call + 1)).getRegisterA();
+            if (result > 15 || branch.getRegisterA() != result || landings.contains(call + 2)) return false;
+            int yes;
+            if (code.get(call + 2).getOpcode() == Opcode.IF_EQZ) yes = call + 3;
+            else if (code.get(call + 2).getOpcode() == Opcode.IF_NEZ) yes = mediaTarget(code, call + 2);
+            else return false;
+            if (yes < call + 3 || yes > tag) return false;
+            for (int i = yes; i < tag; i++) if (code.get(i) instanceof OffsetInstruction || !code.get(i).getOpcode().canContinue()) return false;
+            asked.add(((ReferenceInstruction) code.get(call)).getReference().toString());
+        }
+        return any && asked.size() == 1;
+    }
+
+    /**
+     * Mirrors isEmoticonTable in KeepEmoticons.kt: both faces in the method itself (591's 478, 480 and 485 builds), or in
+     * one (String, int) to short lookup on the same class (its 494, 500 and 501 builds). Like validateEmoticonTable there,
+     * the hook's v0 has to be free at the entry and nothing may jump back onto it, or the patch refuses the table.
+     */
+    static boolean isEmoticonTable(ClassDef cls, Method method) {
+        return emoticonFaces(cls, method) && emoticonEntryFree(method);
+    }
+
+    /** KeepEmoticons.kt's entryWritesV0First and its no-jump-onto-the-entry check, the shape the hook's v0 needs. */
+    static boolean emoticonEntryFree(Method method) {
+        if (mediaTargets(method).contains(0)) return false;
+        for (var instruction : method.getImplementation().getInstructions()) {
+            if (namesRegister(instruction, 0)) {
+                return EMOTICON_WRITE_ONLY.contains(instruction.getOpcode()) && ((OneRegisterInstruction) instruction).getRegisterA() == 0;
+            }
+            Opcode op = instruction.getOpcode();
+            if (instruction instanceof OffsetInstruction || op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH || !op.canContinue()) return false;
+        }
+        return false;
+    }
+
+    static final Set<Opcode> EMOTICON_WRITE_ONLY = Set.of(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_4,
+        Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16, Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS);
+
+    /** KeepEmoticons.kt's mentions: the instruction names the register, as a read or a write. */
+    static boolean namesRegister(Instruction instruction, int register) {
+        if (instruction instanceof FiveRegisterInstruction five) {
+            int[] all = {five.getRegisterC(), five.getRegisterD(), five.getRegisterE(), five.getRegisterF(), five.getRegisterG()};
+            for (int k = 0; k < five.getRegisterCount(); k++) if (all[k] == register) return true;
+            return false;
+        }
+        if (instruction instanceof RegisterRangeInstruction range) {
+            return register >= range.getStartRegister() && register < range.getStartRegister() + range.getRegisterCount();
+        }
+        if (instruction instanceof ThreeRegisterInstruction three) {
+            return three.getRegisterA() == register || three.getRegisterB() == register || three.getRegisterC() == register;
+        }
+        if (instruction instanceof TwoRegisterInstruction two) return two.getRegisterA() == register || two.getRegisterB() == register;
+        if (instruction instanceof OneRegisterInstruction one) return one.getRegisterA() == register;
+        return false;
+    }
+
+    static boolean emoticonFaces(ClassDef cls, Method method) {
+        if (method.getImplementation() == null) return false;
+        Set<String> own = new HashSet<>();
+        for (var instruction : method.getImplementation().getInstructions()) {
+            if (instruction instanceof ReferenceInstruction ref && ref.getReference() instanceof StringReference s) own.add(s.getString());
+        }
+        if (own.contains(":trans:") && own.contains("(:")) return true;
+        List<String> lookup = List.of("Ljava/lang/String;", "I");
+        Set<String> names = new HashSet<>();
+        for (var instruction : method.getImplementation().getInstructions()) {
+            if (!(instruction instanceof ReferenceInstruction ref) || !(ref.getReference() instanceof MethodReference call)) continue;
+            if (cls.getType().equals(call.getDefiningClass()) && "S".equals(call.getReturnType())
+                    && call.getParameterTypes().stream().map(Object::toString).toList().equals(lookup)) names.add(call.getName());
+        }
+        if (names.size() != 1) return false;
+        String name = names.iterator().next();
+        Method index = null;
+        for (var m : cls.getMethods()) {
+            if (!name.equals(m.getName()) || !AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"S".equals(m.getReturnType())
+                    || !m.getParameterTypes().stream().map(Object::toString).toList().equals(lookup)) continue;
+            if (index != null) return false;
+            index = m;
+        }
+        if (index == null || index.getImplementation() == null) return false;
+        Set<String> faces = new HashSet<>();
+        for (var instruction : index.getImplementation().getInstructions()) {
+            if (instruction instanceof ReferenceInstruction ref && ref.getReference() instanceof StringReference s) faces.add(s.getString());
+        }
+        return faces.contains(":trans:") && faces.contains("(:");
     }
 }

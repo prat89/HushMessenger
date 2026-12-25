@@ -74,6 +74,7 @@ public final class Settings {
         hookErrorLogged.clear();
         // Set last: a hook that sees preferences also sees the installed controls.
         preferences = appContext.getSharedPreferences("hushmessenger", Context.MODE_PRIVATE);
+        PinnedShareCompletion.normalizeSort();
         // Only the main process writes the log; its lock doesn't reach other processes.
         if (appContext.getPackageName().equals(android.app.Application.getProcessName())) {
             if (installed.contains(MessageLog.KEY)) MessageLog.scheduleExpiry();
@@ -338,7 +339,7 @@ public final class Settings {
     /** Gives an account that gets the side menu Messenger's own Menu tab, the way it lays out accounts it gives the tab (#207). */
     static final String SHOW_MENU_TAB = "tab_menu_show";
     /** Bottom tabs with a switch of their own, held for the run like the Meta AI tab. */
-    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
     /** First answer this process gave for each of {@link #BOTTOM_TABS}, by key, once the bottom bar asked. */
     static final ConcurrentHashMap<String, Boolean> bottomTabs = new ConcurrentHashMap<>();
 
@@ -390,7 +391,7 @@ public final class Settings {
      * tab and its order stay as Messenger built them. Show People tab puts People back right after Chats when the server
      * left it out, unless Hide People tab is on too, Show settings tab puts Messenger's settings tab at the end, Show Menu
      * tab puts Menu ahead of it when Messenger's builder still left Menu out, and Show Instants tab puts Instants in the
-     * middle once the others have had their say.
+     * middle once the others have had their say, unless Hide Instants tab is on too.
      */
     public static <T> List<T> visibleTabs(List<T> tabs) {
         try {
@@ -416,7 +417,7 @@ public final class Settings {
                 activeAt.put(SHOW_MENU_TAB, System.currentTimeMillis());
                 added = true;
             }
-            if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && addInstantsTab(kept)) {
+            if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && !heldBottomTab("tab_instants") && addInstantsTab(kept)) {
                 activeAt.put(SHOW_INSTANTS_TAB, System.currentTimeMillis());
                 added = true;
             }
@@ -528,17 +529,19 @@ public final class Settings {
     }
 
     /** Every switch that changes the bottom bar's tabs, so each one's list goes through {@link #visibleTabs}. */
-    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
 
     /**
      * The switch that hides a bottom tab, by the tab's constant in Messenger's tab enum, or null for a tab with none. MUSE
-     * is the AI agent tab some accounts get in Meta AI's place, so Hide Meta AI takes it too. MONTAGE is the Stories tab.
+     * is the AI agent tab some accounts get in Meta AI's place, so Hide Meta AI takes it too. MONTAGE is the Stories tab,
+     * and CREATION the Instants tab some accounts get in the middle of the bar (#383).
      */
     static String barTabKey(String name) {
         switch (name) {
             case "PEOPLE": return "tab_people";
             case "JEWEL": return "tab_notifications";
             case "MONTAGE": return "tab_stories";
+            case "CREATION": return "tab_instants";
             case "AI":
             case "MUSE": return "meta_ai";
             default: return null;
@@ -565,6 +568,7 @@ public final class Settings {
     static final Map<String, String> SUB_SWITCHES;
     static {
         Map<String, String> owners = new LinkedHashMap<>();
+        owners.put(PinnedShareCompletion.SHARE_ORDER, PinnedShareCompletion.SHARE);
         owners.put(BUBBLE_CHAT_HEADS, "bubbles");
         owners.put(KEEP_FACEBOOK_PROFILE, "facebook");
         owners.put(Settings.AVATAR_ROUNDED, Settings.AVATAR_SHAPE);
@@ -1873,7 +1877,19 @@ public final class Settings {
             hookFailedPrivately(GalleryPicker.CHAT_KEY, "Couldn't add the tray for what you pick", error);
         }
         chatTray = tray;
+        trayForced = tray && !stock;
         return tray;
+    }
+    /** Whether the chat composer's last tray is there only because {@link #galleryTray} said yes where Messenger said no. */
+    static volatile boolean trayForced;
+    /**
+     * #280: Messenger's gallery asks this before copying what you select there into the tray above the message box. The
+     * tray sends those copies with View once and HD only on accounts the server set the tray up for, so on a tray Paste
+     * a photo into the chat or Put gallery picks in the chat added, the gallery keeps its picks and sends them itself,
+     * the way it does with no tray. What you paste or pick in your gallery app still goes in the tray.
+     */
+    public static boolean trayMirrorsGallery() {
+        return !trayForced;
     }
     /**
      * The same handler asks this before anything else. With Put gallery picks in the chat on, a pick from the pick screen
@@ -2910,6 +2926,22 @@ public final class Settings {
     static volatile boolean systemEmojiMissing;
     /** Which font the emoji typeface came from, for diagnostics and tests. */
     static volatile String systemEmojiSource;
+
+    /**
+     * #349: the address of Meta's own picture of an emoji, which Messenger draws over an emoji sent on its own (the big
+     * one) a moment after drawing it in the font. While Use system emoji is in effect there's none, so the emoji stays
+     * in your phone's style or your own font. Off, Pause, safe mode and a font that didn't load hand the address back.
+     */
+    public static String remoteEmojiPicture(String address) {
+        if (address == null) return null;
+        try {
+            return systemEmojiTypeface() != null ? null : address;
+        } catch (Throwable failure) {
+            hookFailedPrivately("use_system_emoji", "Can't keep a big emoji in your emoji font", failure);
+            return address;
+        }
+    }
+
     public static android.graphics.Typeface systemEmojiTypeface() {
         // Checked before enabled(), so a font that failed to load doesn't count as a use.
         if (systemEmojiMissing || !enabled("use_system_emoji")) return null;
@@ -3281,6 +3313,46 @@ public final class Settings {
         if (uri == null || !enabled("external_browser")) return original;
         String scheme = uri.getScheme();
         return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) || original;
+    }
+
+    /**
+     * #415: Messenger hands a tapped Facebook link to the Facebook app by name once that app's launcher says it takes the
+     * link, which skips the browser check `Open web links externally` answers and the app choice Android keeps for
+     * facebook.com links. {@code answer} is the launcher's yes. With the switch on, or with Facebook's "Open supported links"
+     * turned off in Android, the yes becomes a no, so the link goes on to Messenger's browser path like any other link.
+     */
+    public static boolean facebookAppTakes(boolean answer) {
+        if (!answer || !running()) return answer;
+        String why = enabled("external_browser") ? "Open web links externally is on"
+            : facebookLinksTurnedOff(appContext) ? "Facebook's Open supported links is off in Android" : null;
+        if (why == null) return true;
+        android.util.Log.i("HushMessenger", "facebook_app: kept a Facebook link out of the Facebook app, " + why);
+        return false;
+    }
+
+    /**
+     * Whether "Open supported links" is off in Android for every Facebook app on the phone (Android 12 and up). A
+     * re-signed Facebook isn't verified for facebook.com, but its links are still allowed until someone turns them off,
+     * so a patched Facebook keeps getting its links. Anything unknown answers no.
+     */
+    static boolean facebookLinksTurnedOff(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
+        try {
+            android.content.pm.verify.domain.DomainVerificationManager links =
+                context.getSystemService(android.content.pm.verify.domain.DomainVerificationManager.class);
+            if (links == null) return false;
+            boolean seen = false;
+            for (String app : new String[] {"com.facebook.katana", "com.facebook.wakizashi"}) {
+                android.content.pm.verify.domain.DomainVerificationUserState state;
+                try { state = links.getDomainVerificationUserState(app); } catch (PackageManager.NameNotFoundException absent) { continue; }
+                if (state == null) continue;
+                if (state.isLinkHandlingAllowed()) return false;
+                seen = true;
+            }
+            return seen;
+        } catch (RuntimeException unknown) {
+            return false;
+        }
     }
 
     private static Object legacyDrawerKey;

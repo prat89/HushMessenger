@@ -115,11 +115,13 @@ public final class ChatHiding {
                 Settings.hookFailed(KEY, "Can't add Hide from chat list", error);
             }
         }
+        ChatLock.menuRow(target, summary, rows);
         SpecialContacts.menuRow(target, summary, rows);
         RemoveContact.chatMenuRow(target, menu, summary, rows);
         MessageLogButton.chatRow(target, summary, rows);
         PreviewTaps.menuRow(target, rows);
         ScheduledMessages.menuRow(target, rows);
+        ChatExport.menuRow(target, rows);
     }
 
     /** A row of ours in the first empty slot, or on the end of a full menu. */
@@ -154,6 +156,23 @@ public final class ChatHiding {
                 if (target != null) ScheduledMessages.menuTapped(target, menu);
             } catch (Throwable error) {
                 Settings.hookFailed(ScheduledMessages.KEY, "Can't open Schedule a message", error);
+            }
+            return true;
+        }
+        if (id == ChatExport.ROW_ID) {
+            try {
+                Route target = route();
+                if (target != null) ChatExport.menuTapped(target, menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(ChatExport.KEY, "Can't export this chat", error);
+            }
+            return true;
+        }
+        if (id == ChatLock.ROW_ID) {
+            try {
+                ChatLock.menuTapped(route(), menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(ChatLock.KEY, "Can't lock this chat", error);
             }
             return true;
         }

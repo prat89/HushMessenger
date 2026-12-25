@@ -509,6 +509,77 @@ final class MessageLog {
         return returns > 0;
     }
 
+    static final String VOICE_CLIP = "Landroid/net/Uri;";
+
+    /**
+     * message_log_voice: the one constructor of the class the held message's voice cast names (menuAudioMessage, the way
+     * the Save row finds it, 591's string table included), when that class has one instance Uri field and a getId()String
+     * on its class chain, and the constructor fits messageLogVoiceSite. Mirrors MessageLogVoice.kt.
+     */
+    static List<Method> messageLogVoice(List<ClassDef> classes, Map<String, Map<Integer, String>> tables) {
+        var bubble = menuAudioMessage(classes, tables);
+        if (bubble == null) return List.of();
+        var byType = new HashMap<String, ClassDef>();
+        for (var c : classes) byType.putIfAbsent(c.getType(), c);
+        var model = byType.get(bubble);
+        if (model == null) return List.of();
+        int clips = 0;
+        for (var f : model.getFields()) if (!AccessFlags.STATIC.isSet(f.getAccessFlags()) && VOICE_CLIP.equals(f.getType())) clips++;
+        if (clips != 1) return List.of();
+        boolean namesItsMessage = false;
+        var type = model;
+        for (int depth = 0; type != null && depth < 8 && !namesItsMessage; depth++) {
+            for (var m : type.getMethods()) {
+                if ("getId".equals(m.getName()) && m.getParameterTypes().isEmpty() && "Ljava/lang/String;".equals(m.getReturnType()) &&
+                    !AccessFlags.STATIC.isSet(m.getAccessFlags())) namesItsMessage = true;
+            }
+            type = byType.get(type.getSuperclass());
+        }
+        if (!namesItsMessage) return List.of();
+        Method constructor = null;
+        for (var m : model.getMethods()) {
+            if (!"<init>".equals(m.getName())) continue;
+            if (constructor != null) return List.of();
+            constructor = m;
+        }
+        if (constructor == null || messageLogVoiceSite(constructor) < 0) return List.of();
+        return List.of(constructor);
+    }
+
+    /**
+     * The voice bubble model's constructor: an instance <init> returning V that stores a Uri field of its own class on
+     * this, never writes over this (a wide write counts for both its registers), and has one return-void nothing jumps
+     * onto. Answers that return's index, or -1.
+     */
+    static int messageLogVoiceSite(Method method) {
+        if (!"<init>".equals(method.getName()) || AccessFlags.STATIC.isSet(method.getAccessFlags()) ||
+            !"V".equals(method.getReturnType()) || method.getImplementation() == null) return -1;
+        int parameterRegisters = 0;
+        for (var p : refParams(method)) parameterRegisters += "J".equals(p) || "D".equals(p) ? 2 : 1;
+        int self = method.getImplementation().getRegisterCount() - parameterRegisters - 1;
+        if (self < 0) return -1;
+        var code = instructions(method);
+        boolean storesClip = false;
+        for (var i : code) {
+            if (i.getOpcode() != Opcode.IPUT_OBJECT || ((TwoRegisterInstruction) i).getRegisterB() != self) continue;
+            var field = (FieldReference) ((ReferenceInstruction) i).getReference();
+            if (method.getDefiningClass().equals(field.getDefiningClass()) && VOICE_CLIP.equals(field.getType())) storesClip = true;
+        }
+        if (!storesClip) return -1;
+        for (var i : code) {
+            if (!i.getOpcode().setsRegister() || !(i instanceof OneRegisterInstruction o)) continue;
+            if (o.getRegisterA() == self || (i.getOpcode().setsWideRegister() && o.getRegisterA() + 1 == self)) return -1;
+        }
+        int site = -1;
+        for (int k = 0; k < code.size(); k++) {
+            if (code.get(k).getOpcode() != Opcode.RETURN_VOID) continue;
+            if (site >= 0) return -1;
+            site = k;
+        }
+        if (site < 0 || contactJumpTargets(method).contains(site)) return -1;
+        return site;
+    }
+
     static final String MEDIA_PREFETCH_TASK = "ForegroundPrefetchMediaMessages";
 
     /**
@@ -820,6 +891,73 @@ final class MessageLog {
         var low = definitionsAt(method, at, register);
         var high = definitionsAt(method, at, register + 1);
         return low != null && low.size() == 1 && low.equals(high) ? low.iterator().next() : -1;
+    }
+
+    static final String IMAGE_TRANSCODE_QUALITY =
+        "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->getImageTranscodeQuality(Landroid/graphics/Bitmap;Ljava/util/Map;)I";
+
+    /**
+     * OriginalPhotoQuality.kt's imageQualityReturn: the last instruction returns vQ right after `move-result vQ` of
+     * Math.max(II)I, nothing jumps onto either, vQ and the bitmap and extras parameters fit four bits, and nothing in the
+     * method writes the bitmap or the extras.
+     */
+    static boolean imageQualitySite(Method method) {
+        if (!IMAGE_TRANSCODE_QUALITY.equals(hookId(method)) || method.getImplementation() == null) return false;
+        var code = instructions(method);
+        int at = code.size() - 1;
+        if (at < 2 || code.get(at).getOpcode() != Opcode.RETURN || code.get(at - 1).getOpcode() != Opcode.MOVE_RESULT) return false;
+        int quality = register(code.get(at));
+        if (register(code.get(at - 1)) != quality) return false;
+        if (code.get(at - 2).getOpcode() != Opcode.INVOKE_STATIC || !"Ljava/lang/Math;->max(II)I".equals(ref(code.get(at - 2)))) return false;
+        var targets = mediaTargets(method);
+        if (targets.contains(at) || targets.contains(at - 1)) return false;
+        int extras = method.getImplementation().getRegisterCount() - 1, bitmap = extras - 1;
+        if (quality > 15 || extras > 15) return false;
+        for (var i : code) if (writes(i, bitmap) || writes(i, extras)) return false;
+        return true;
+    }
+
+    /**
+     * strip_photo_details: the one instance method that logs "copyExif from " and calls ExifInterface.saveAttributes()
+     * once, as invoke-virtual on one register. Mirrors StripPhotoDetails.kt's photoDetailsSave.
+     */
+    static List<Method> photoDetailsSaves(List<ClassDef> classes) {
+        var found = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) {
+            if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || method.getImplementation() == null) continue;
+            var code = instructions(method);
+            boolean logs = false;
+            int saves = 0, at = -1;
+            for (int k = 0; k < code.size(); k++) {
+                var i = code.get(k);
+                if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && "copyExif from ".equals(s.getString())) logs = true;
+                if ("Landroid/media/ExifInterface;->saveAttributes()V".equals(ref(i))) { saves++; at = k; }
+            }
+            if (!logs || saves != 1) continue;
+            var save = code.get(at);
+            if (save.getOpcode() != Opcode.INVOKE_VIRTUAL || !(save instanceof FiveRegisterInstruction f) || f.getRegisterCount() != 1) continue;
+            found.add(method);
+        }
+        return found.size() == 1 ? found : List.of();
+    }
+
+    /**
+     * photo_details_config: getTranscodeConfig when it names the passthrough size and the native transcoder switch and has
+     * one return-object. Mirrors StripPhotoDetails.kt's photoDetailsConfigReturn.
+     */
+    static boolean photoDetailsConfig(Method method) {
+        if (!"Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->getTranscodeConfig()Ljava/util/Map;".equals(hookId(method)) ||
+            method.getImplementation() == null) return false;
+        boolean passthrough = false, transcoder = false;
+        int returns = 0;
+        for (var i : instructions(method)) {
+            if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s) {
+                if ("PASSTHROUGH_THRESHOLD_KB".equals(s.getString())) passthrough = true;
+                if ("ENABLE_UIT_TRANSCODING".equals(s.getString())) transcoder = true;
+            }
+            if (i.getOpcode() == Opcode.RETURN_OBJECT) returns++;
+        }
+        return passthrough && transcoder && returns == 1;
     }
 
     /**

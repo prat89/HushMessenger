@@ -79,6 +79,8 @@ public class CompatReport {
     static final long PEOPLE_SERVER_FLAG = 72344081241554544L;
     // The redesigned emoji drawer's server flag as 591 numbers it (590 read 36320227729948363). Meta renumbers it with each release.
     static final long EMOJI_DRAWER_FLAG = 36320167600406259L;
+    /** The redesign's second flag, EmojiDrawer.kt's EMOJI_DRAWER_PART_FLAG. */
+    static final long EMOJI_DRAWER_PART_FLAG = 72340421931374571L;
     // The drawer renderer throws this when the redesign can't draw, which ties the flag to the emoji drawer
     static final String EMOJI_DRAWER_ANCHOR = "Cannot render redesigned drawer with search icon ";
     // The server test that swaps the chat list's search bar for a top bar icon, as 591 numbers it (590 read 0x810ace00004773). Meta renumbers it with each release.
@@ -172,9 +174,10 @@ public class CompatReport {
         PATCHES.put("Hide inbox tabs", List.of("subtabs"));
         PATCHES.put("Typing in your chat list", List.of("inbox_typing"));
         PATCHES.put("Exact times in your chat list", List.of("exact_time"));
-        PATCHES.put("Put your words above the photo", List.of("media_caption", "media_caption_editor", "media_caption_chat", "media_caption_direct", "media_caption_result", "media_caption_chip", "media_caption_chip_send"));
+        PATCHES.put("Recent themes first", List.of("theme_history", "theme_history_picker"));
+        PATCHES.put("Put your words above the photo", List.of("media_caption", "media_caption_editor", "media_caption_chat", "media_caption_direct", "media_caption_result", "media_caption_chip", "media_caption_chip_send", "media_caption_gallery"));
         PATCHES.put("Keep the search bar", List.of("inbox_search_bar"));
-        PATCHES.put("Write longer notes", List.of("longer_notes"));
+        PATCHES.put("Write longer notes", List.of("longer_notes", "longer_status"));
         PATCHES.put("Preview chats on long press", List.of("chat_preview"));
         PATCHES.put("Bigger chat preview", List.of("chat_preview_size"));
         PATCHES.put("Keep taps in the chat preview", List.of("chat_preview_size", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
@@ -187,6 +190,7 @@ public class CompatReport {
         PATCHES.put("Hide profile menu items", List.of("profile_menu_items"));
         PATCHES.put("Show Remove contact", List.of("remove_contact"));
         PATCHES.put("Unsend several messages", List.of("unsend_more", "unsend_more_picking"));
+        PATCHES.put("Forward several messages", List.of("forward_several"));
         PATCHES.put("Hide Facebook shortcuts", List.of("facebook", "facebook_profile", "facebook_profile_header"));
         PATCHES.put("Hide Meta AI", List.of("ai_menu", "ai_fab", "muse_fab", "ai_toolbar", "ai_tab", "ai_muse_tab", "ai_search", "ai_search_chip", "ai_mentions", "ai_commands", "ai_search_hint", "ai_search_screen_hint", "ai_mention_rows", "ai_summary", "tab_config", "search_sections", "search_items"));
         PATCHES.put("Hide Chat Moments", List.of("moments"));
@@ -198,6 +202,7 @@ public class CompatReport {
         PATCHES.put("Show Menu tab", List.of("tab_menu_flag", "tab_config"));
         PATCHES.put("Hide Notifications tab", List.of("tab_notifications", "tab_config"));
         PATCHES.put("Hide Stories tab", List.of("tab_config"));
+        PATCHES.put("Hide Instants tab", List.of("tab_config"));
         PATCHES.put("Hide tab labels", List.of("tab_labels"));
         PATCHES.put("Your own tab icons", List.of("tab_icons"));
         PATCHES.put("Hide tab badges", List.of("tab_badges", "facebook_badge"));
@@ -218,10 +223,12 @@ public class CompatReport {
         PATCHES.put("Hide business typing suggestions", List.of("business_suggestions"));
         PATCHES.put("Hide event prompts", List.of("event_prompts"));
         PATCHES.put("Hide typing indicator", List.of("typing", "typing_mailbox"));
-        PATCHES.put("Open web links externally", List.of("browser"));
+        PATCHES.put("Open web links externally", List.of("browser", "browser_reason", "facebook_app"));
+        PATCHES.put("Keep typed emoticons as text", List.of("emoticon_table"));
         PATCHES.put("Allow chat bubbles", List.of("bubbles", "bubble_mode", "bubble_keyboard"));
         PATCHES.put("Use system emoji", List.of("emoji_typeface"));
         PATCHES.put("Send photos at original quality", List.of("original_photo"));
+        PATCHES.put("Remove photo details", List.of("strip_photo_details", "photo_details_config"));
         PATCHES.put("Send videos without re-encoding", List.of("original_video"));
         PATCHES.put("Fix videos that won't send", List.of("xhe_audio", "xhe_transcode"));
         PATCHES.put("Ignore the swipe up for disappearing messages", List.of("disappearing_swipe"));
@@ -230,6 +237,7 @@ public class CompatReport {
         PATCHES.put("Save button for voice messages", List.of("save_voice_menu"));
         PATCHES.put("Play the next voice message", List.of("voice_autoplay"));
         PATCHES.put("Keep voice messages playing", List.of("voice_keep_playing"));
+        PATCHES.put("Copy voice message transcripts", List.of("save_voice_menu"));
         PATCHES.put("Customize message actions", List.of("message_actions", "message_actions_more"));
         PATCHES.put("Hide the Instants button", List.of("instants_button"));
         PATCHES.put("Hide Your story when sharing", List.of("share_story", "share_story_target"));
@@ -237,7 +245,7 @@ public class CompatReport {
         PATCHES.put("Notify for restricted chats", List.of("restricted_notify"));
         PATCHES.put("Notify for message requests", List.of("restricted_notify"));
         PATCHES.put("Sound in the open chat", List.of("open_chat_sound"));
-        PATCHES.put("Your own chat sounds", List.of("own_chat_sounds"));
+        PATCHES.put("Your own chat sounds", List.of("own_chat_sounds", "own_chat_sounds_prepared", "own_chat_sounds_delivered"));
         PATCHES.put("Use the phone's camera app", List.of("system_camera"));
         PATCHES.put("Open your gallery app", List.of("external_gallery", "gallery_temp_file"));
         PATCHES.put("Put gallery picks in the chat", List.of("gallery_to_chat"));
@@ -246,6 +254,7 @@ public class CompatReport {
         PATCHES.put("Offer View once in every chat", List.of("view_once_anywhere"));
         PATCHES.put("Special contacts", List.of("special_contacts", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Scheduled messages", List.of("hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
+        PATCHES.put("Export chat", List.of("hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Play video links in the chat", List.of("link_player"));
         PATCHES.put("Stop analytics uploads", List.of("analytics_uploads"));
         PATCHES.put("Stop ad attribution uploads", List.of("attribution_uploads"));
@@ -263,7 +272,7 @@ public class CompatReport {
         PATCHES.put("Hide Create story", List.of("story_create_tile"));
         PATCHES.put("Show pinned messages", List.of("pinned_bar"));
         PATCHES.put("Keep a message log", List.of("message_log", "unsent_recall", "unsent_clear", "message_log_button", "message_log_click",
-            "quiet_log_check", "quiet_log_drop", "message_log_media", "message_log_lookup", "message_log_prefetch", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
+            "quiet_log_check", "quiet_log_drop", "message_log_media", "message_log_lookup", "message_log_prefetch", "message_log_voice", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         // No hooks of its own: it runs in the row text getter Keep unsent messages reads and the notification pair the log reads.
         PATCHES.put("Hide messages with your words", List.of("unsent_indicator", "message_log", "quiet_log_drop"));
         // No hooks of its own either: the same row text getter and the log's notification hook.
@@ -292,9 +301,9 @@ public class CompatReport {
         PATCHES.put("Invisible buttons", List.of("invisible_buttons"));
         PATCHES.put("Translucent chat bars", List.of("ios_bars"));
         PATCHES.put("Screen refresh rate", List.of("refresh_rate"));
-        PATCHES.put("Smaller stories row", List.of("story_row_size"));
+        PATCHES.put("Smaller stories row", List.of("story_row_size", "story_row_mount"));
         PATCHES.put("Appear offline", List.of("appear_offline", "availability_setting"));
-        PATCHES.put("Hide read receipts", List.of("hide_read_receipts", "reply_read", "delivery_receipt", "reaction_read"));
+        PATCHES.put("Hide read receipts", List.of("hide_read_receipts", "reply_read", "delivery_receipt", "reaction_read", "reaction_bar_read"));
         PATCHES.put("Mark chats read on this phone", List.of("local_read", "unread_badge", "unread_count_line"));
         PATCHES.put("Mark as read button", List.of("mark_read_bar", "mark_read_click"));
         PATCHES.put("Keep unsent messages", List.of("keep_unsent", "unsent_indicator", "delta_unsent", "unsent_recall", "unsent_clear"));
@@ -306,7 +315,7 @@ public class CompatReport {
         PATCHES.put("Hide the new message button", List.of("message_log_button"));
         PATCHES.put("Use your own font", List.of("font_layout", "font_repository", "font_roboto", "font_by_name", "font_input"));
         PATCHES.put("Blur behind menus", List.of("menu_blur"));
-        PATCHES.put("View stories anonymously", List.of("anonymous_stories"));
+        PATCHES.put("View stories anonymously", List.of("anonymous_stories", "instant_seen"));
         PATCHES.put("Save any story", List.of("save_stories"));
         PATCHES.put("Slide chats in and out", List.of("chat_animation", "chat_fragment", "chat_inbox", "chat_legacy"));
         PATCHES.put("Bold and italic text", List.of("text_style"));
@@ -323,7 +332,8 @@ public class CompatReport {
         "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->getTranscodeConfig()Ljava/util/Map;",
         "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->decodeBitmap(Ljava/lang/String;DD)Landroid/graphics/Bitmap;",
         "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->transcodeImage(Ljava/lang/String;DDLjava/lang/String;Ljava/util/Map;)[B",
-        "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->transcodeImageAsync(Ljava/lang/String;DDLjava/lang/String;Ljava/util/Map;Lcom/facebook/msys/mci/TranscodeImageCompletionCallback;)V");
+        "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->transcodeImageAsync(Ljava/lang/String;DDLjava/lang/String;Ljava/util/Map;Lcom/facebook/msys/mci/TranscodeImageCompletionCallback;)V",
+        "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->getImageTranscodeQuality(Landroid/graphics/Bitmap;Ljava/util/Map;)I");
     static final String ORIGINAL_VIDEO_HOOK = "Lcom/facebook/msys/mci/transcoder/DefaultMediaTranscoder;->A05(" +
         "Lcom/facebook/msys/mci/TranscodeVideoCompletionCallback;Lcom/facebook/msys/mci/VideoEdits;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V";
 

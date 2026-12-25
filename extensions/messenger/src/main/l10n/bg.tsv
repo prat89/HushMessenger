@@ -3,18 +3,23 @@
 controls	Функции
 app	Приложение
 inbox	Входяща кутия
+search	Търсене
 chat_menu	Меню на чата
+chat_previews	Преглед на чат
 navigation	Навигация
 tab_bar	Лента с раздели
 stickers	Стикери
 conversations	Разговори
+business_chats	Бизнес чатове
 notifications	Известия
 calls	Обаждания
 photos_videos	Снимки и видеоклипове
+voice_messages	Гласови съобщения
 links_bubbles	Връзки и балончета
 privacy	Поверителност
 tracking	Проследяване
 theme	Тема
+fonts_screen	Шрифтове и екран
 settings	Настройки на HushMessenger
 preview_title	Преглед на интерфейса на HushMessenger
 preview_notice	Преглед на интерфейса. Тези функции не променят Messenger.
@@ -196,6 +201,12 @@ call_captions_no_voice	Телефонът ви няма глас за този �
 save_voice_menu_row	Запазване на гласовото съобщение
 save_voice_menu_saved	Запазено в %1$s
 save_voice_menu_failed	Гласовото съобщение не се запази
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	Копиране на транскрипцията
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	Транскрипцията е копирана
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	Транскрипцията не се копира
 local_pin_kept	Закачено на този телефон
 local_pin_removed	Откачено
 hidden_chats_hide	Скриване от списъка с чатове
@@ -216,6 +227,8 @@ remove_contact_row	Премахване на контакта
 remove_contact_done	Премахнат от контактите ви
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Контактът не можа да се премахне
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	Този човек не е запазен в контактите ви
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	Избери всички
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -281,6 +294,20 @@ scheduled_messages_exact	Разреши точен час
 scheduled_messages_exact_help	Android може да ги изпраща с няколко минути закъснение, докато не разрешите Будилници и напомняния за Messenger.
 scheduled_messages_exact_missing	Разрешете го в настройките за приложения на Android
 scheduled_messages_unsupported	Тази версия на Messenger още не може да ги изпраща. Изборът ви е запазен.
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	Експортиране на чата
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	Запазено в Download/Messenger
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	Няма запазени съобщения в този чат
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	Чатът не можа да се експортира
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	Експортирано на %1$s от съобщенията, които Messenger е запазил на този телефон. Снимките и другите съобщения без думи не са включени.
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	Във файла се побират само най-новите %1$d съобщения.
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	Чат
 message_actions_sent	Изпратени от вас съобщения
 message_actions_got	Получени съобщения
 message_actions_empty_sent	Докоснете и задръжте съобщение, което сте изпратили, и действията му ще се появят тук.
@@ -426,6 +453,8 @@ tab_icons_tab_montage	Истории
 tab_icons_tab_people	Хора или Истории
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	Приятели (Instants)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Камера на Instants
 tab_icons_tab_calls	Обаждания
 tab_icons_tab_metaai	Meta AI
 tab_icons_tab_jewel	Известия
@@ -434,7 +463,7 @@ tab_icons_tab_mesetting	Вашият профил
 tab_icons_size	Размер на иконите
 tab_icons_size_help	Вашите изображения и контурните икони се рисуват в този размер. %1$s запълва цялото място, което Messenger дава на иконата, а %2$s е горе-долу колкото собствените икони на Messenger. Рестартирайте Messenger, за да видите промяната.
 tab_icons_size_picked	Иконите ще са на %1$s след рестарт на Messenger
-own_chat_sounds_help	„Изпращане“ звучи, докато съобщението ви излиза, „Изпратено“, когато то е стигнало, а „Съобщение в приложението“, когато дойде съобщение, докато Messenger е отворен. „Видяно“ звучи, когато някой види съобщението ви, а „Пише“, когато започне да пише, и двата само в отворения чат и само когато Messenger би пуснал своя звук. Изберете файл .ogg, .mp3, .m4a или .wav до %1$d MB за всеки от тях или „Без звук“, за да остане тих. Всички звучат със системната сила на звука на телефона, както и тези на Messenger. Известие за ново съобщение звъни, когато дойде известие за съобщение, със силата на звука за известия, от собствен канал в настройките за известия на Android.
+own_chat_sounds_help	„Изпращане“ звучи, докато съобщението ви излиза, „Изпратено“, когато то е стигнало, а „Съобщение в приложението“, когато дойде съобщение, докато Messenger е отворен. „Видяно“ звучи, когато някой види съобщението ви, а „Пише“, когато започне да пише, и двата само в отворения чат и само когато Messenger би пуснал своя звук. „Доставено“ звучи, когато съобщението ви бъде доставено в отворения чат. Messenger няма звук за това, затова е тихо, докато не изберете файл. Изберете файл .ogg, .mp3, .m4a или .wav до %1$d MB за всеки от тях или „Без звук“, за да остане тих. Известие за ново съобщение звъни, когато дойде известие за съобщение, със силата на звука за известия, от собствен канал в настройките за известия на Android. Останалите звучат със силата на звука, избрана по-горе. Ако не я промените, това е системната сила на звука на телефона, и важи и за звуците на Messenger.
 own_chat_sounds_sound_send	Изпращане
 own_chat_sounds_sound_sent	Изпратено
 own_chat_sounds_sound_in_app	Съобщение в приложението
@@ -442,6 +471,12 @@ own_chat_sounds_sound_seen	Видяно
 own_chat_sounds_sound_typing	Пише
 own_chat_sounds_sound_new_message	Известие за ново съобщение
 own_chat_sounds_channel	%1$s (ваш звук)
+own_chat_sounds_sound_delivered	Доставено
+own_chat_sounds_volume_title	Сила на звука за тях
+own_chat_sounds_volume_system	Системна сила на звука
+own_chat_sounds_volume_notification	Сила на звука за известия
+own_chat_sounds_volume_media	Сила на звука за медия
+own_chat_sounds_volume_picked	Звуци в чата: %1$s
 own_chat_sounds_choose	Избор
 own_chat_sounds_remove	Премахване
 own_chat_sounds_silent	Без звук
@@ -670,6 +705,8 @@ tab_notifications_pending_on	Разделът Известия се скрива
 tab_notifications_pending_off	Разделът Известия се връща след рестарт на Messenger
 tab_stories_pending_on	Разделът Истории се скрива след рестарт на Messenger
 tab_stories_pending_off	Разделът Истории се връща след рестарт на Messenger
+tab_instants_pending_on	Разделът Instants се скрива след рестарт на Messenger
+tab_instants_pending_off	Разделът Instants се връща след рестарт на Messenger
 error_now	Спря с грешка току-що. Подробности има в Копиране на конфигурацията под Вашите настройки.
 error_ago	Спря с грешка преди %s. Подробности има в Копиране на конфигурацията под Вашите настройки.
 changes_paused	Промени на пауза
@@ -705,7 +742,6 @@ system_camera_ask	Питане за снимка или видео
 system_camera_ask_help	Бутонът на камерата пита дали искате снимка или видео, после отваря приложението за камера за това.
 gallery_missing	Няма приложение за галерия, което да избира снимки.
 gallery_failed	Галерията не завърши избора. Опитайте пак.
-instant_gallery_shutter	Докоснете бутона за снимане, за да изпратите снимката.
 message_log_clear	Изчистване на дневника
 message_log_close	Затваряне
 message_log_title	Дневник на съобщенията
@@ -1006,6 +1042,8 @@ special_contacts.title	Специални контакти
 special_contacts.description	Добавя Проследяване на човека в менюто, което се отваря, когато докоснете и задържите чат с един човек. След това HushMessenger пази история кога човекът влиза онлайн, излиза офлайн, пише ви и сменя името си, от това, което Messenger вече ви показва. Историята остава на този телефон и можете да я прочетете в настройките на HushMessenger.
 scheduled_messages.title	Насрочени съобщения
 scheduled_messages.description	Добавя Насрочи съобщение в менюто, което се отваря, когато докоснете и задържите чат. Напишете съобщението и изберете ден и час, и HushMessenger го изпраща от този телефон тогава чрез собствения отговор от известие на Messenger, така че работи и в шифровани чатове. Телефонът трябва да е включен, а можете да видите или отмените чакащите в настройките на HushMessenger.
+chat_export.title	Експортиране на чата
+chat_export.description	Добавя „Експортиране на чата“ към менюто, което се отваря, когато задържите чат. Записва съобщенията с текст, които Messenger вече пази на този телефон за този чат, в текстов файл в Download/Messenger. Нищо не се изтегля и не се превърта за него, така че по-стари съобщения, които телефонът ви не е запазил, не са във файла. Android 10 или по-нов.
 chat_menu_items.title	Скриване на елементи от менюто на чата
 chat_menu_items.description	Скрива избраните от вас елементи от менюто, което се отваря, когато докоснете и задържите чат в списъка с чатове. Докоснете и задръжте веднъж който и да е чат и елементите на това меню ще се появят под този превключвател, за да ги изберете.
 profile_menu_items.title	Скриване на редове от менюто на профила
@@ -1047,6 +1085,8 @@ tab_icons.title	Собствени икони на разделите
 tab_icons.description	Заменя иконите в лентата долу с обикновени контурни и ви позволява да сложите свое изображение на всеки раздел. Рестартирайте Messenger, за да видите промяната.
 tab_stories.title	Скриване на раздела Истории
 tab_stories.description	Скрива раздела Истории от лентата долу. Рестартирайте Messenger, за да видите как изчезва разделът.
+tab_instants.title	Скриване на раздела Instants
+tab_instants.description	Скрива раздела Instants, който някои акаунти имат в средата на лентата долу, молива, който отваря камерата на Instants. Рестартирайте Messenger, за да видите как изчезва разделът.
 tab_notifications.title	Скриване на раздела Известия
 tab_notifications.description	Скрива раздела Известия от лентата долу. Рестартирайте Messenger, за да видите как изчезва разделът.
 tab_bar_scroll_away.title	Скриване на лентата при превъртане
@@ -1118,6 +1158,8 @@ translate_messages.title	Превеждай съобщенията
 translate_messages.description	Показва съобщенията на друг език на езика на телефона, с оригиналния текст под тях. Телефонът превежда сам, така че нищо не се изпраща никъде, а език, за който телефонът няма превод, остава какъвто е. Съобщение, което е на екрана преди преводът да е готов, се сменя следващия път, когато чатът го покаже, например след като превъртите и се върнете.
 chat_jump.title	Към първото съобщение или дата
 chat_jump.description	Задръжте името на чата горе, за да отидете до първото му съобщение или до ден, който изберете. Стрелка долу вляво в чата води до първото му съобщение, а задържане на стрелката пита за ден. Докосване на някоя от датите между съобщенията отваря същия избор на ден на този ден. Messenger зарежда чата по страница, затова той се превърта назад с брояч на екрана, докато стигне, а Отказ го спира. Може да стигне само толкова назад, колкото Messenger може да зареди. Когато в чата има съобщения, които не сте прочели, задържането предлага и първото от тях.
+keep_emoticons.title	Емотиконите остават текст
+keep_emoticons.description	Messenger рисува :) :( :/ :D ;) :P и други подобни като емоджи в полето за съобщение и в чатовете ви. Когато това е включено, на вашия телефон те остават такива, каквито сте ги написали. Изпратеното винаги е било текст, така че приложението на другия човек пак ги рисува по свой начин.
 pinned_bar.title	Показване на закачените съобщения
 pinned_bar.description	Показва лента под името на чата с най-новото му закачено съобщение, в чатове с шифроване от край до край. Докоснете я, за да отидете на съобщението.
 landscape.title	Разрешаване на хоризонтален режим
@@ -1138,10 +1180,13 @@ call_confirm.description	Докосването на бутон за гласо�
 hide_call_games.title	Скриване на игрите в разговорите
 hide_call_games.description	Премахва игрите от видео разговорите, за да не започне никой игра случайно. Изчезват от менюто на разговора и от списъка с неща, които можете да споделите в разговор. Промяната важи от следващия ви разговор.
 # context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
-hide_call_invite.title	Скриване на Добавяне на хора в разговорите
+hide_call_invite.title	Скриване на Добавяне на хора в разговори
 hide_call_invite.description	Премахва бутона Добавяне на хора от горния десен ъгъл на екрана на разговора, за да не бъде добавен никой в разговор със случайно докосване. Всичко останало на екрана на разговора си остава на мястото. Промяната важи от следващия ви разговор.
 original_photo.title	Снимки в оригинално качество
 original_photo.description	При включено HD изпраща JPEG снимките в пълния им размер, а не в по-малко копие. Местоположението пак се премахва. Снимките над 20 MB пак се смаляват.
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	Премахване на данните от снимките
+strip_photo_details.description	Премахва от изпратените снимки къде и кога са направени и с каква камера. Снимката пак се показва правилно завъртяна. Малките снимки, които Messenger би изпратил непроменени, първо се записват наново, както вече става с по-големите.
 original_video.title	Видеоклипове без прекодиране
 original_video.description	Изпраща видеоклипа като оригиналния файл, когато Messenger позволява, вместо прекомпресирано копие. Видеоклиповете над 25 MB и редактираните видеоклипове пак се компресират.
 xhe_audio.title	Поправка на неизпращащи се видеоклипове
@@ -1156,8 +1201,10 @@ save_voice_menu.title	Бутон Запазване за гласови съоб
 save_voice_menu.description	Задръжте гласово съобщение и докоснете Още: Запазване на гласовото съобщение е най-горният ред там, за да запазите само него. То отива в същата папка като при Запазване на пуснатите гласови съобщения, а този превключвател може да остане изключен.
 voice_autoplay.title	Пускане на следващото гласово съобщение
 voice_autoplay.description	Когато гласово съобщение, което слушате, свърши, следващото гласово съобщение по-надолу в чата започва само, така че поредица от тях се изслушва наведнъж. Спира след последното, а паузата работи както обикновено.
-voice_keep_playing.title	Гласовите съобщения продължават да звучат
+voice_keep_playing.title	Гласовите съобщения не спират
 voice_keep_playing.description	Гласово съобщение, което слушате, продължава, когато излезете от чата или от Messenger, с Пауза и Спиране в известие. Пак спира в края си, когато го поставите на пауза или когато друго приложение започне да пуска звук.
+copy_transcript.title	Копиране на транскрипции
+copy_transcript.description	Задръжте гласово съобщение и докоснете Още: когато Messenger показва транскрипцията на това съобщение, там е Копиране на транскрипцията, което поставя думите в клипборда, за да ги поставите където поискате.
 share_story.title	Скриване на Вашата история при споделяне
 share_story.description	Когато споделяте снимка, видео или връзка в Messenger от друго приложение, менюто за споделяне на телефона ви вече не предлага Вашата история на Messenger, затова споделянето отива направо в Чатове. Списъкът Изпращане до също маха Вашата история, така че докосване на Добавяне не може да я публикува по погрешка. Чатовете и групите ви са си там.
 system_camera.title	Приложението за камера на телефона
@@ -1213,7 +1260,7 @@ keep_unsent.description	Оставя съобщенията на екрана, �
 hidden_words.title	Скриване на съобщения с ваши думи
 hidden_words.description	Скрива съобщенията, в които има избрани от вас думи. Въведете ги по-долу, разделени със запетаи. Съобщение, което пристигне с някоя от тях, се показва в чата като [hidden] вместо с думите си и за него не излиза известие. Нищо не се изпраща обратно и нищо не се изтрива, така че съобщението си остава за този, който го е изпратил, а съобщенията, които изпращате, тръгват както винаги. Последният ред в списъка с чатове пак показва собствения преглед на съобщението от Messenger.
 anonymous_stories.title	Анонимен преглед на истории
-anonymous_stories.description	Отваря историите на другите, без да ви добавя в списъка им със зрители. Messenger пак ги отбелязва като видени от ваша страна.
+anonymous_stories.description	Отваря историите и Instants на другите, без да ви добавя в списъка им със зрители. Messenger пак ги отбелязва като видени от ваша страна.
 save_stories.title	Запазване на всяка история
 save_stories.description	Добавя Запазване в менюто Още опции в историите на другите, за да можете да запазите снимката или видеото на телефона си.
 blocked_list_pictures.title	Скриване на снимките в списъка Блокирани
@@ -1362,13 +1409,46 @@ picture_said	Картина: %s изключено, после включено
 chats_background_help	Изображението запълва екрана зад чатовете ви и се изрязва по размер. Най-добре стои висока снимка. Изображенията могат да са до %1$d MB.
 chats_background_none	Още няма изображение, затова Чатове запазва фона на Messenger.
 chats_background_using	Изображението ви се вижда зад чатовете.
-chats_background_saved	Изображението е запазено. Рестартирайте Messenger, за да го видите.
+chats_background_saved	Запазено. Рестартирайте Messenger, за да го видите.
 chats_background_dim	Затъмняване на изображението
 chats_background_dim_help	По-тъмно в тъмен режим и по-светло в светъл, за да се четат лесно имената и съобщенията. Рестартирайте Messenger, за да видите промяната.
-chats_background_dim_picked	Изображението ще е затъмнено с %1$s след рестарт на Messenger
+chats_background_dim_picked	Затъмнено с %1$s след рестарт на Messenger
 # context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
 chats_background.title	Собствен фон на Чатове
 chats_background.description	Слага избрано тук изображение зад списъка с чатове, затъмнено колкото искате, за да се четат лесно имената и съобщенията. Другите раздели запазват фона на Messenger. Рестартирайте Messenger, за да видите промяната.
 # context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
 exact_time.title	Точен час в списъка с чатове
 exact_time.description	Показва в списъка с чатове часа, в който е дошло последното съобщение на всеки чат, например 15:42, вместо преди колко време е било. Чатовете от последната седмица добавят и деня, а по-старите датата.
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	Заключване на избрани чатове
+chat_lock.description	Добавя „Заключване на чата“ в менюто, което се отваря, когато задържите чат. Заключеният чат остава празен, докато пръстовият отпечатък, лицето или заключването на екрана не го отворят, и се заключва отново, когато излезете от Messenger. Известията му казват „Ново съобщение“, без думите и без кой ги е изпратил. Нужни са Android 11 или по-нов и заключване на екрана. „Пауза на всички промени“ изключва и това, затова заключете и настройките на HushMessenger.
+chat_lock_lock	Заключване на чата
+chat_lock_unlock	Отключване на чата
+chat_lock_locked	Чатът е заключен
+chat_lock_unlocked	Чатът е отключен
+chat_lock_failed	Чатът не можа да се заключи
+chat_lock_no_screen_lock	Нужен е Android 11+ и заключване на екрана
+chat_lock_prompt	Отваряне на заключен чат
+chat_lock_prompt_failed	Заключването на екрана не можа да се поиска
+chat_lock_notification_title	Заключен чат
+chat_lock_notification_text	Ново съобщение
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	Първо последните теми
+theme_history.description	Запомня темите, които всеки чат е имал на този телефон, и показва последните теми на чата първи в избора на теми на Messenger, така че тема, сменена по погрешка, е на едно докосване. Тема, която Messenger вече не предлага, не се връща.
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	Препращане на няколко съобщения
+forward_several.description	Задръжте съобщение и докоснете „Препрати“, за да видите списък със съобщенията, които чатът е заредил, като задържаното вече е отметнато. Изберете още и екранът за препращане на Messenger се отваря за всяко едно след друго, така че вие избирате кой да го получи и всеки път докосвате „Изпрати“. Първо превъртете нагоре в чата, за да стигнете до по-старите.
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	Препращане на съобщения
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	Препрати
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	Съобщение %1$d от %2$d
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	Спряно на %1$d от %2$d
+sort_pinned_inbox.title	Подреждане на закачените чатове
+sort_pinned_inbox.description	Подрежда закачените чатове в основния списък по последна активност. Списъкът за изпращане има отделна настройка.
+pinned_recent_share.title	Закачени и скорошни при споделяне
+pinned_recent_share.description	Показва първо наличните закачени чатове, а след тях скорошните разговори по последна активност. Запазва проверките на получателите от Messenger.
+sort_pinned_share	Подреждане на закачените чатове при споделяне
+sort_pinned_share_help	Подрежда закачените чатове по последна активност. Първо включете Закачени и скорошни чатове при споделяне.
